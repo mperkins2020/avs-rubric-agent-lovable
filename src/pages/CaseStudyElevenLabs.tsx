@@ -374,7 +374,7 @@ export default function CaseStudyElevenLabs() {
             </Button>
             <Button variant="outline" asChild>
               <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer" className="gap-2">
-                Book a Conversation
+                Talk through a GTM challenge
                 <ArrowRight className="w-4 h-4" />
               </a>
             </Button>

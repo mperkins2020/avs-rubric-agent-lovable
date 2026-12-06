@@ -551,7 +551,7 @@ const Methodology = () => {
                 </p>
                 <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
                   <Button size="lg" className="bg-white text-[hsl(var(--vt-violet))] hover:bg-white/90 font-semibold text-base px-8 py-3 shadow-md">
-                    Book a Conversation →
+                    Talk through a GTM challenge →
                   </Button>
                 </a>
               </section>

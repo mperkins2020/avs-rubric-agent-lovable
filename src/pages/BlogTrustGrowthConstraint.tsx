@@ -272,7 +272,7 @@ export default function BlogTrustGrowthConstraint() {
                 </Button>
                 <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
                   <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                    Book a Conversation
+                    Talk through a GTM challenge
                   </Button>
                 </a>
               </div>
