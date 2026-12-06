@@ -26,6 +26,7 @@ export type Database = {
           phase: number
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           added_at?: string
@@ -58,6 +59,7 @@ export type Database = {
           notes: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_id: string
           created_at?: string
@@ -95,6 +97,7 @@ export type Database = {
           started_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           company_name: string
@@ -130,6 +133,7 @@ export type Database = {
           submitted_by: string | null
           url_domain: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dimension?: string | null
@@ -159,6 +163,7 @@ export type Database = {
           miss_reason: string
           submitted_url: string
         }
+        ComputedFields: never
         Insert: {
           company_domain: string
           created_at?: string
@@ -191,6 +196,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -220,6 +226,7 @@ export type Database = {
           id: string
           rating: number
         }
+        ComputedFields: never
         Insert: {
           company_name: string
           created_at?: string
@@ -245,16 +252,17 @@ export type Database = {
           expires_at: string
           id: string
           is_benchmark: boolean | null
-          result_json: Json
+          result_json: NonNullable<Json>
           url_domain: string
         }
+        ComputedFields: never
         Insert: {
           benchmark_month?: string | null
           created_at?: string
           expires_at?: string
           id?: string
           is_benchmark?: boolean | null
-          result_json: Json
+          result_json: NonNullable<Json>
           url_domain: string
         }
         Update: {
@@ -263,7 +271,7 @@ export type Database = {
           expires_at?: string
           id?: string
           is_benchmark?: boolean | null
-          result_json?: Json
+          result_json?: NonNullable<Json>
           url_domain?: string
         }
         Relationships: []
@@ -276,6 +284,7 @@ export type Database = {
           scanned_url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -304,6 +313,7 @@ export type Database = {
           status: string
           url_domain: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -335,6 +345,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
