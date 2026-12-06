@@ -13,6 +13,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { trackBookingClick } from "@/utils/analytics";
 
 const tocSections = [
   { id: "why-trust", label: "Why Trust Infrastructure Matters" },
@@ -549,7 +550,7 @@ const Methodology = () => {
                 <p className="text-white/80 mb-6 max-w-md mx-auto">
                   Book a 30-min diagnostic session to walk through your AVS results and identify quick wins.
                 </p>
-                <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
+                <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('methodology')} target="_blank" rel="noopener noreferrer">
                   <Button size="lg" className="bg-white text-[hsl(var(--vt-violet))] hover:bg-white/90 font-semibold text-base px-8 py-3 shadow-md">
                     Talk through a GTM challenge →
                   </Button>

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import { CookieSettingsLink } from "@/components/CookieConsent";
 
 interface Props {
   children: ReactNode;
@@ -35,6 +36,9 @@ export class ErrorBoundary extends Component<Props, State> {
             >
               Refresh page
             </button>
+            <p className="text-xs text-muted-foreground">
+              <CookieSettingsLink />
+            </p>
             {import.meta.env.DEV && this.state.error && (
               <pre className="mt-4 text-left text-xs text-destructive bg-destructive/10 p-3 rounded-md overflow-auto max-h-40">
                 {this.state.error.message}

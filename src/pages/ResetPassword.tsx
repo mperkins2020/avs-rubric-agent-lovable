@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Loader2, Lock } from "lucide-react";
 import ValueTempoLogo from "@/assets/ValueTempo_Logo_main.png";
+import { CookieSettingsLink } from "@/components/CookieConsent";
 
 const getRecoveryErrorMessage = (rawMessage?: string | null, rawCode?: string | null) => {
   const message = rawMessage?.replace(/\+/g, " ").trim();
@@ -244,6 +245,9 @@ export default function ResetPassword() {
             Update password
           </Button>
         </form>
+        <p className="mt-4 text-center text-xs text-muted-foreground">
+          <CookieSettingsLink />
+        </p>
       </div>
     </div>
   );

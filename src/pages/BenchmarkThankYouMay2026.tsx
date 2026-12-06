@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Footer } from "@/components/Footer";
 import { ResourcesDropdown } from "@/components/ResourcesDropdown";
 import { SEOHead } from "@/components/SEOHead";
+import { trackBookingClick } from "@/utils/analytics";
 
 export default function BenchmarkThankYouMay2026() {
   return (
@@ -121,7 +122,7 @@ export default function BenchmarkThankYouMay2026() {
                 className="bg-vt-midnight text-white hover:bg-vt-midnight/90 rounded-[24px] h-12 px-7"
               >
                 <a
-                  href="https://calendar.app.google/sEEJpjA2CLK3RrRz8"
+                  href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('benchmark_may_2026_thank_you')}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

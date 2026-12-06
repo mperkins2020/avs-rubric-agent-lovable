@@ -15,6 +15,7 @@ import { ResourcesDropdown } from "@/components/ResourcesDropdown";
 import { SEOHead } from "@/components/SEOHead";
 import { FAQJsonLd } from "@/components/FAQJsonLd";
 import { BrevoSignupForm } from "@/components/BrevoSignupForm";
+import { trackBookingClick } from "@/utils/analytics";
 
 // Hook: returns 'mobile' | 'desktop' once known, debounced across resize so
 // the Brevo form only remounts when the actual breakpoint is crossed.
@@ -457,7 +458,7 @@ export default function BuyabilityBenchmarkMay2026() {
                   className="bg-white text-vt-midnight hover:bg-white/90 rounded-[24px] h-12 px-7"
                 >
                   <a
-                    href="https://calendar.app.google/sEEJpjA2CLK3RrRz8"
+                    href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('benchmark_may_2026_walkthrough')}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

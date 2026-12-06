@@ -1,100 +1,164 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { isGpcEnabled, onConsentChange, readConsent, writeConsent } from "@/lib/analyticsConsent";
 
-const COOKIE_NAME = "vt_consent";
-const COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year
+export const CANONICAL_PRIVACY_URL = "https://www.valuetempo.com/privacy";
+const OPEN_SETTINGS_EVENT = "vt:open-cookie-settings";
 
-declare global {
-  interface Window {
-    gtag?: (...args: unknown[]) => void;
-  }
+export function openCookieSettings() {
+  window.dispatchEvent(new Event(OPEN_SETTINGS_EVENT));
 }
 
-function readConsentCookie(): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(/(?:^|;\s*)vt_consent=([^;]+)/);
-  return match ? decodeURIComponent(match[1]) : null;
-}
-
-function writeConsentCookie(value: "accepted" | "dismissed") {
-  if (typeof document === "undefined") return;
-  const host = window.location.hostname;
-  const isValueTempo = /(^|\.)valuetempo\.com$/.test(host);
-  const domainAttr = isValueTempo ? "; domain=.valuetempo.com" : "";
-  const secureAttr = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${COOKIE_NAME}=${value}${domainAttr}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax${secureAttr}`;
-}
-
-function updateConsent(granted: boolean) {
-  if (typeof window.gtag === "function") {
-    const value = granted ? "granted" : "denied";
-    window.gtag("consent", "update", {
-      ad_storage: value,
-      ad_user_data: value,
-      ad_personalization: value,
-      analytics_storage: value,
-    });
-  }
+/** Permanent "Cookie settings" link for footers, auth, not-found and error screens. */
+export function CookieSettingsLink({ className }: { className?: string }) {
+  return (
+    <button type="button" onClick={openCookieSettings} className={className ?? "underline hover:text-foreground"}>
+      Cookie settings
+    </button>
+  );
 }
 
 export const CookieConsent = () => {
   const [visible, setVisible] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [analyticsOn, setAnalyticsOn] = useState(false);
+  const gpc = isGpcEnabled();
 
   useEffect(() => {
-    // Clean up legacy localStorage key
+    // Legacy localStorage answer is never upgraded to acceptance.
     try {
       localStorage.removeItem("cookie_consent");
     } catch {
       // ignore
     }
-
-    const stored = readConsentCookie();
-    if (stored === "accepted") {
-      updateConsent(true);
-      setVisible(false);
-    } else if (stored === "dismissed") {
-      setVisible(false);
-    } else {
-      setVisible(true);
-    }
+    setVisible(readConsent() === null);
+    const unsubscribe = onConsentChange(() => {
+      if (readConsent() !== null) setVisible(false);
+    });
+    const open = () => {
+      setAnalyticsOn(!isGpcEnabled() && readConsent() === "accepted");
+      setSettingsOpen(true);
+    };
+    window.addEventListener(OPEN_SETTINGS_EVENT, open);
+    return () => {
+      unsubscribe();
+      window.removeEventListener(OPEN_SETTINGS_EVENT, open);
+    };
   }, []);
 
   const decide = (granted: boolean) => {
-    writeConsentCookie(granted ? "accepted" : "dismissed");
-    updateConsent(granted);
+    writeConsent(granted && !isGpcEnabled() ? "accepted" : "dismissed");
     setVisible(false);
   };
 
-  if (!visible) return null;
+  const saveSettings = () => {
+    writeConsent(analyticsOn && !isGpcEnabled() ? "accepted" : "dismissed");
+    setSettingsOpen(false);
+    setVisible(false);
+  };
 
   return (
-    <div
-      role="dialog"
-      aria-live="polite"
-      aria-label="Cookie consent"
-      className="fixed bottom-4 left-4 right-4 z-[100] md:left-auto md:right-6 md:bottom-6 md:max-w-md"
-    >
-      <div className="rounded-2xl border border-border bg-card/95 backdrop-blur-md shadow-xl p-5">
-        <h2 className="text-sm font-semibold text-foreground mb-1">We use cookies</h2>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          We use cookies to analyze traffic and improve your experience. You can accept
-          analytics cookies or continue with only what's required.{" "}
-          <Link to="/privacy" className="underline hover:text-foreground">
-            Learn more
-          </Link>
-          .
-        </p>
-        <div className="mt-4 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
-          <Button variant="outline" size="sm" onClick={() => decide(false)}>
-            Decline
-          </Button>
-          <Button size="sm" onClick={() => decide(true)}>
-            Accept
-          </Button>
+    <>
+      {visible && (
+        <div
+          role="dialog"
+          aria-live="polite"
+          aria-label="Cookie consent"
+          className="fixed bottom-4 left-4 right-4 z-[100] md:left-auto md:right-6 md:bottom-6 md:max-w-md"
+        >
+          <div className="rounded-2xl border border-border bg-card/95 backdrop-blur-md shadow-xl p-5">
+            <h2 className="text-sm font-semibold text-foreground mb-1">We use cookies</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              We use cookies to analyze traffic and improve your experience. You can accept
+              analytics cookies or continue with only what's required.{" "}
+              <a href={CANONICAL_PRIVACY_URL} className="underline hover:text-foreground">
+                Learn more
+              </a>
+              .
+            </p>
+            {gpc && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Your browser's privacy signal is enabled, so optional analytics stays off.
+              </p>
+            )}
+            <div className="mt-4 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+              <Button variant="ghost" size="sm" onClick={openCookieSettings}>
+                Cookie settings
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => decide(false)}>
+                Decline
+              </Button>
+              {!gpc && (
+                <Button size="sm" onClick={() => decide(true)}>
+                  Accept
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+      )}
+
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="z-[110] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Cookie settings</DialogTitle>
+            <DialogDescription>
+              Choose which optional cookies we may use. Your choice applies to ValueTempo's website and
+              application.{" "}
+              <a href={CANONICAL_PRIVACY_URL} className="underline hover:text-foreground">
+                Privacy Policy
+              </a>
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium">Necessary</p>
+                <p className="text-xs text-muted-foreground">Always on for hosting, sign-in and security.</p>
+              </div>
+              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">Always on</span>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <label htmlFor="vt-analytics-switch" className="text-sm font-medium">
+                  Analytics
+                </label>
+                <p className="text-xs text-muted-foreground">
+                  Provided by Google Analytics. Measures visits and product actions, including the public
+                  website hostname evaluated.
+                </p>
+                {gpc && (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Your browser's privacy signal is enabled, so optional analytics stays off.
+                  </p>
+                )}
+              </div>
+              <Switch
+                id="vt-analytics-switch"
+                aria-label="Analytics"
+                checked={!gpc && analyticsOn}
+                disabled={gpc}
+                onCheckedChange={setAnalyticsOn}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button size="sm" onClick={saveSettings}>
+              Save choices
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 

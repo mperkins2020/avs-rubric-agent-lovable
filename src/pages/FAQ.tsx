@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/accordion";
 import { FAQJsonLd } from "@/components/FAQJsonLd";
 import { SEOHead } from "@/components/SEOHead";
+import { trackBookingClick } from "@/utils/analytics";
 
 type FAQCategory = "product-growth" | "cfo-revops";
 
@@ -430,7 +431,7 @@ const FAQ = () => {
           {/* CTA */}
           <div className="mt-8 p-6 rounded-xl bg-primary/5 border border-primary/20 text-center">
             <p className="text-muted-foreground mb-4">Have questions? Talk through a GTM challenge.</p>
-            <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
+            <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('faq')} target="_blank" rel="noopener noreferrer">
               <Button className="gap-2">
                 Talk through a GTM challenge <ExternalLink className="w-4 h-4" />
               </Button>

@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { Mail, ArrowRight, Loader2 } from "lucide-react";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { CookieSettingsLink } from "@/components/CookieConsent";
 
 const TURNSTILE_SITE_KEY = "0x4AAAAAACfM3KdRLh5K8OGh";
 
@@ -297,6 +298,9 @@ export default function Auth() {
           >
             {isLogin ? "Sign up" : "Sign in"}
           </button>
+        </p>
+        <p className="text-center text-xs text-muted-foreground">
+          <CookieSettingsLink />
         </p>
       </div>
     </div>

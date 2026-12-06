@@ -12,7 +12,8 @@ import Methodology from "./pages/Methodology";
 import FAQ from "./pages/FAQ";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
-import Privacy from "./pages/Privacy";
+import PrivacyRedirect from "./pages/PrivacyRedirect";
+import AnalyticsLifecycle from "@/components/AnalyticsLifecycle";
 import CaseStudies from "./pages/CaseStudies";
 import CaseStudyElevenLabs from "./pages/CaseStudyElevenLabs";
 import CaseStudyClay from "./pages/CaseStudyClay";
@@ -51,7 +52,7 @@ const AppRoutes = () => (
     <Route path="/faq" element={<FAQ />} />
     <Route path="/faq/product-growth" element={<Navigate to="/faq" replace />} />
     <Route path="/faq/cfo-revops" element={<Navigate to="/faq" replace />} />
-    <Route path="/privacy" element={<Privacy />} />
+    <Route path="/privacy" element={<PrivacyRedirect />} />
     <Route path="/resources/case-studies" element={<CaseStudies />} />
     <Route path="/resources/case-studies/elevenlabs" element={<CaseStudyElevenLabs />} />
     <Route path="/resources/case-studies/clay" element={<CaseStudyClay />} />
@@ -83,8 +84,9 @@ const App = () => (
         <AuthProvider>
           <ErrorBoundary>
             <AppRoutes />
-            <CookieConsent />
           </ErrorBoundary>
+          <AnalyticsLifecycle />
+          <CookieConsent />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

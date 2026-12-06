@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import ValueTempoLogo from "@/assets/ValueTempo_Logo_main.png";
 import { Footer } from "@/components/Footer";
 import { useLocation, Link, useNavigate } from "react-router-dom";
@@ -7,7 +7,8 @@ import { Sparkles, Loader2, Download, X, Bot } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { trackEvent } from "@/utils/analytics";
+import { trackDiagnosticCompleted, trackEvent } from "@/utils/analytics";
+import { CANONICAL_PRIVACY_URL } from "@/components/CookieConsent";
 import { TotalScoreCard } from "@/components/TotalScoreCard";
 import { CompanyProfileCard } from "@/components/CompanyProfileCard";
 import { ObservabilityStrip } from "@/components/ObservabilityStrip";
@@ -56,16 +57,20 @@ export default function Results() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [isRerunning, setIsRerunning] = useState(false);
+  const analyticsTrackedRef = useRef(false);
 
   // Track first_scan_completed and save report to sessionStorage for PDF gate recovery
   useEffect(() => {
     if (!companyProfile || !rubricScore || !observability) return;
-    trackEvent('first_scan_completed', { score: rubricScore.totalScore });
-    trackEvent('diagnostic_completed', { score: rubricScore.totalScore });
-    // Fresh scans arrive from the homepage with freshScan: true in router state;
-    // everything else (refresh, back-nav, saved report, benchmark link) is a re-view.
+    // Completed attempts arrive from the homepage with freshScan: true in router
+    // state; everything else (refresh, back-nav, saved report) is a report view.
+    // freshScan does not prove new server generation, so no "completed_new" event.
     const isFresh = (location.state as { freshScan?: boolean } | null)?.freshScan === true;
-    trackEvent(isFresh ? 'diagnostic_completed_new' : 'diagnostic_report_viewed', { score: rubricScore.totalScore });
+    if (!analyticsTrackedRef.current) {
+      analyticsTrackedRef.current = true;
+      if (isFresh) trackDiagnosticCompleted();
+      else trackEvent('diagnostic_report_viewed');
+    }
     if (isFresh) {
       navigate(location.pathname, { replace: true, state: { ...(location.state as object), freshScan: false } });
     }
@@ -76,8 +81,9 @@ export default function Results() {
   useEffect(() => {
     if (!initialState?.autoDownloadPdf) return;
     if (!companyProfile || !rubricScore || !observability) return;
-    trackEvent('pdf_downloaded');
+    trackEvent('pdf_export_started', { source: 'auth_resume' });
     exportToPDF({ companyProfile, rubricScore, observability, pages });
+    trackEvent('pdf_export_completed', { source: 'auth_resume' });
   }, [initialState?.autoDownloadPdf, companyProfile, rubricScore, observability, pages]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Show PDF hint popup after 2 seconds (anonymous users only)
@@ -92,14 +98,15 @@ export default function Results() {
   }, [session, pdfHintDismissed]);
 
   const handlePdfClick = useCallback((source: 'hint_popup' | 'header_button' = 'header_button') => {
+    trackEvent('pdf_cta_clicked', { source });
     if (!session || session.user.is_anonymous) {
-      trackEvent('pdf_cta_clicked', { source });
       navigate('/?auth=pdf');
       return;
     }
-    trackEvent('pdf_downloaded');
     if (companyProfile && rubricScore && observability) {
+      trackEvent('pdf_export_started', { source });
       exportToPDF({ companyProfile, rubricScore, observability, pages });
+      trackEvent('pdf_export_completed', { source });
     }
   }, [session, companyProfile, rubricScore, observability, pages, navigate]);
 
@@ -497,7 +504,7 @@ export default function Results() {
           </p>
           <p className="text-xs text-muted-foreground mb-3">
             Log-in required.{' '}
-            <a href="/privacy" className="underline hover:text-foreground" target="_blank" rel="noreferrer">
+            <a href={CANONICAL_PRIVACY_URL} className="underline hover:text-foreground" target="_blank" rel="noreferrer">
               See our privacy rules
             </a>
           </p>

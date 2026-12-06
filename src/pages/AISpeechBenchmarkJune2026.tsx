@@ -13,6 +13,7 @@ import { ResourcesDropdown } from "@/components/ResourcesDropdown";
 import { SEOHead } from "@/components/SEOHead";
 import { FAQJsonLd } from "@/components/FAQJsonLd";
 import { BrevoSignupFormJune2026 } from "@/components/BrevoSignupFormJune2026";
+import { trackBookingClick } from "@/utils/analytics";
 
 const MOBILE_BREAKPOINT = 1024;
 function useFormVariant(): "mobile" | "desktop" | null {
@@ -253,7 +254,7 @@ export default function AISpeechBenchmarkJune2026() {
                   </a>
                 </Button>
                 <a
-                  href="https://calendar.app.google/sEEJpjA2CLK3RrRz8"
+                  href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('benchmark_june_2026_hero')}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm font-medium text-vt-midnight hover:text-[hsl(var(--vt-violet))] transition-colors inline-flex items-center gap-1 flex-shrink-0"
@@ -499,7 +500,7 @@ export default function AISpeechBenchmarkJune2026() {
                   size="lg"
                   className="bg-white text-vt-midnight hover:bg-white/90 rounded-[24px] h-12 px-7"
                 >
-                  <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
+                  <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('benchmark_june_2026_walkthrough')} target="_blank" rel="noopener noreferrer">
                     Request a score walkthrough →
                   </a>
                 </Button>

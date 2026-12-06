@@ -8,6 +8,7 @@ import { ResourcesDropdown } from "@/components/ResourcesDropdown";
 import avsArchitecture from "@/assets/avs-system-architecture.png";
 import { BlogTOC, TocItem } from "@/components/BlogTOC";
 import { SEOHead } from "@/components/SEOHead";
+import { trackBookingClick } from "@/utils/analytics";
 
 const tocSections: TocItem[] = [
   { id: "value-system", label: "What I Mean by Value System" },
@@ -270,7 +271,7 @@ export default function BlogTrustGrowthConstraint() {
                     Analyze My Product
                   </a>
                 </Button>
-                <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
+                <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('blog_trust_growth_constraint')} target="_blank" rel="noopener noreferrer">
                   <Button variant="outline" size="lg" className="w-full sm:w-auto">
                     Talk through a GTM challenge
                   </Button>

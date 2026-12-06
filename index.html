@@ -46,33 +46,35 @@
       }
     </script>
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PK220LY75P"></script>
+    <!-- Consent Mode defaults (no Google tag is loaded here). GA4 is loaded only by
+         src/utils/analytics.ts after valid consent on the production host. -->
     <script>
+      window.consentAskEverywhere = true;
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      // Consent Mode v2 — default to denied until user opts in
-      var __vtConsent = null;
-      try {
-        var __vtMatch = document.cookie.match(/(?:^|;\s*)vt_consent=([^;]+)/);
-        __vtConsent = __vtMatch ? decodeURIComponent(__vtMatch[1]) : null;
-        // Clean up legacy localStorage key
-        try { localStorage.removeItem('cookie_consent'); } catch (e) {}
-      } catch (e) {}
-      var __vtGranted = __vtConsent === 'accepted';
       gtag('consent', 'default', {
-        ad_storage: __vtGranted ? 'granted' : 'denied',
-        ad_user_data: __vtGranted ? 'granted' : 'denied',
-        ad_personalization: __vtGranted ? 'granted' : 'denied',
-        analytics_storage: __vtGranted ? 'granted' : 'denied',
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
         wait_for_update: 500
       });
-
-      gtag('config', 'G-PK220LY75P', {
-        linker: { domains: ['www.valuetempo.com', 'app.valuetempo.com'] }
-      });
+      (function () {
+        var choice = null;
+        try {
+          var m = document.cookie.match(/(?:^|;\s*)vt_consent=([^;]*)/);
+          if (m) { choice = decodeURIComponent(m[1]).trim(); }
+        } catch (e) { choice = null; }
+        try { localStorage.removeItem('cookie_consent'); } catch (e) {}
+        if (choice === 'accepted' && navigator.globalPrivacyControl !== true) {
+          gtag('consent', 'update', {
+            analytics_storage: 'granted',
+            ad_storage: 'denied',
+            ad_user_data: 'denied',
+            ad_personalization: 'denied'
+          });
+        }
+      })();
     </script>
   </head>
 

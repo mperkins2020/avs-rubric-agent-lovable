@@ -8,6 +8,7 @@ import { ResourcesDropdown } from "@/components/ResourcesDropdown";
 import { BlogTOC, TocItem } from "@/components/BlogTOC";
 import { SEOHead } from "@/components/SEOHead";
 import { AVSSystemDiagram } from "@/components/AVSSystemDiagram";
+import { trackBookingClick } from "@/utils/analytics";
 
 const tocSections: TocItem[] = [
 { id: "what-avs-measures", label: "What the AVS Rubric Measures" },
@@ -439,7 +440,7 @@ The observability infrastructure largely exists.</p>
                       Analyze My Product
                     </a>
                   </Button>
-                  <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
+                  <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('blog_clay_pricing')} target="_blank" rel="noopener noreferrer">
                     <Button variant="outline" size="lg" className="w-full sm:w-auto">
                       Talk through a GTM challenge
                     </Button>

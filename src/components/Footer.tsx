@@ -1,5 +1,6 @@
 import { Linkedin } from "lucide-react";
 import { EmailPreferences } from "@/components/EmailPreferences";
+import { CookieSettingsLink } from "@/components/CookieConsent";
 
 export function Footer() {
   return (
@@ -26,6 +27,8 @@ export function Footer() {
           </a>
           <span className="hidden sm:inline opacity-30">|</span>
           <EmailPreferences />
+          <span className="hidden sm:inline opacity-30">|</span>
+          <CookieSettingsLink className="hover:text-[hsl(var(--vt-text-on-dark))] transition-colors" />
           <span className="hidden sm:inline opacity-30">|</span>
           <a
             href="https://www.linkedin.com/in/perkinsmichelle/"

@@ -6,6 +6,7 @@ import { Sparkles, ArrowLeft, ArrowRight, CheckCircle, AlertTriangle } from "luc
 import { Button } from "@/components/ui/button";
 import { ResourcesDropdown } from "@/components/ResourcesDropdown";
 import { SEOHead } from "@/components/SEOHead";
+import { trackBookingClick } from "@/utils/analytics";
 
 function Section({ children, className = "" }: {children: React.ReactNode;className?: string;}) {
   return (
@@ -373,7 +374,7 @@ export default function CaseStudyElevenLabs() {
               </a>
             </Button>
             <Button variant="outline" asChild>
-              <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer" className="gap-2">
+              <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" onClick={() => trackBookingClick('case_study_elevenlabs')} target="_blank" rel="noopener noreferrer" className="gap-2">
                 Talk through a GTM challenge
                 <ArrowRight className="w-4 h-4" />
               </a>

@@ -19,7 +19,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Mail, ArrowRight, Loader2 } from "lucide-react";
-import { trackEvent, trackReturningUserAndMark } from "@/utils/analytics";
+import { trackAnonSessionStart, trackBookingClick, trackDiagnosticStarted, trackEvent } from "@/utils/analytics";
 import { saveLastReport } from "@/utils/reportStorage";
 import {
   Tooltip,
@@ -154,6 +154,7 @@ const Index = () => {
     if (scanUrl) {
       window.history.replaceState({}, '', window.location.pathname);
       if (session) {
+        trackDiagnosticStarted(scanUrl, false);
         startScan(scanUrl);
       } else {
         setPendingUrl(scanUrl);
@@ -190,8 +191,7 @@ const Index = () => {
       if (!existingSession) {
         const { error: anonError } = await supabase.auth.signInAnonymously();
         if (!anonError) {
-          trackEvent('anon_session_start');
-          trackReturningUserAndMark();
+          trackAnonSessionStart();
         }
       }
     };
@@ -233,9 +233,8 @@ const Index = () => {
       return;
     }
     const currentIsAnon = session.user.is_anonymous ?? false;
-    if (prevIsAnonymousRef.current === true && !currentIsAnon) {
-      trackEvent('signup_completed', { method: 'email' });
-    }
+    // signup_completed is withheld: an anonymous→email session upgrade cannot
+    // distinguish a new signup from a login to an existing account.
     prevIsAnonymousRef.current = currentIsAnon;
   }, [session]);
 
@@ -244,6 +243,7 @@ const Index = () => {
       const url = pendingUrl;
       setPendingUrl(null);
       setShowAuthModal(false);
+      trackDiagnosticStarted(url, false);
       startScan(url);
     }
   }, [session, pendingUrl, startScan]);
@@ -260,8 +260,7 @@ const Index = () => {
       const { data, error: anonError } = await supabase.auth.signInAnonymously();
       if (!anonError && data.session) {
         activeSession = data.session;
-        trackEvent('anon_session_start');
-        trackReturningUserAndMark();
+        trackAnonSessionStart();
       }
     }
     if (!activeSession) {
@@ -287,11 +286,9 @@ const Index = () => {
         trackEvent('signup_modal_opened', { reason: 'second_run' });
         return;
       }
-      // First scan for anonymous user
-      trackEvent('first_scan_started', { url });
     }
 
-    trackEvent('diagnostic_started', { url });
+    trackDiagnosticStarted(url, activeSession.user.is_anonymous === true);
     await startScan(url);
   };
 
@@ -624,13 +621,13 @@ const Index = () => {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button asChild size="lg" className="bg-vt-midnight text-white hover:bg-vt-midnight/90 rounded-[20px] px-8 h-12 font-semibold">
-                <a href="https://www.valuetempo.com/services" target="_blank" rel="noopener noreferrer">
+                <a href="https://www.valuetempo.com/services" target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('service_cta_clicked', { location: 'services' })}>
                   Explore ValueTempo services
                   <ArrowRight className="w-5 h-5 ml-2" />
                 </a>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-[20px] px-8 h-12 font-semibold">
-                <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('primary_service_cta_clicked', { location: 'services' })}>
+                <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" onClick={() => trackBookingClick('services')}>
                   Talk through a GTM gap
                 </a>
               </Button>
