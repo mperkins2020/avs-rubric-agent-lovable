@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { readConsent, hasAnalyticsConsent, writeConsent, __resetConsentForTests } from "./analyticsConsent";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { readConsent, hasAnalyticsConsent, writeConsent, onConsentChange, __resetConsentForTests } from "./analyticsConsent";
 
 function clearCookies() {
   document.cookie.split(";").forEach((c) => {
@@ -24,6 +24,7 @@ describe("vt_consent adapter", () => {
     expect(readConsent("vt_consent=yes")).toBeNull();
     expect(readConsent("vt_consent=")).toBeNull();
     expect(readConsent("other=accepted")).toBeNull();
+    expect(readConsent("vt_consent=%20accepted%20")).toBeNull();
   });
   it("treats malformed percent-encoding as unanswered without throwing", () => {
     expect(() => readConsent("vt_consent=%E0%A4%A")).not.toThrow();
@@ -49,5 +50,32 @@ describe("vt_consent adapter", () => {
     localStorage.setItem("cookie_consent", "accepted");
     expect(hasAnalyticsConsent()).toBe(false);
     localStorage.removeItem("cookie_consent");
+  });
+
+  it("sends analytics-only Consent Mode signals even when GA4 is not loaded", () => {
+    window.gtag = vi.fn();
+    const unsubscribe = onConsentChange(() => {});
+    writeConsent("accepted");
+    expect(window.gtag).toHaveBeenLastCalledWith("consent", "update", {
+      analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+    });
+    writeConsent("dismissed");
+    expect(window.gtag).toHaveBeenLastCalledWith("consent", "update", {
+      analytics_storage: "denied", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+    });
+    unsubscribe();
+  });
+
+  it("checks sibling-site cookie changes on focus and within the 2-second fallback", () => {
+    vi.useFakeTimers();
+    const listener = vi.fn();
+    onConsentChange(listener);
+    document.cookie = "vt_consent=accepted; path=/";
+    window.dispatchEvent(new Event("focus"));
+    expect(listener).toHaveBeenLastCalledWith(true);
+    document.cookie = "vt_consent=dismissed; path=/";
+    vi.advanceTimersByTime(2000);
+    expect(listener).toHaveBeenLastCalledWith(false);
+    vi.useRealTimers();
   });
 });

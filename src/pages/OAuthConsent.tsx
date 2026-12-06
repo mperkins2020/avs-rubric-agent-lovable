@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { CookieSettingsLink } from "@/components/CookieConsent";
 
 // Local type-only wrapper for the beta supabase.auth.oauth namespace.
 type OAuthApi = {
@@ -92,6 +93,7 @@ export default function OAuthConsent() {
         <div className="max-w-md text-center space-y-3">
           <h1 className="text-xl font-semibold">Authorization error</h1>
           <p className="text-sm text-muted-foreground">Could not load this authorization request: {error}</p>
+          <CookieSettingsLink />
         </div>
       </main>
     );
@@ -101,6 +103,7 @@ export default function OAuthConsent() {
     return (
       <main className="min-h-screen bg-background flex items-center justify-center">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+        <div className="fixed bottom-4 text-xs text-muted-foreground"><CookieSettingsLink /></div>
       </main>
     );
   }
@@ -125,6 +128,7 @@ export default function OAuthConsent() {
             Deny
           </Button>
         </div>
+        <p className="text-center text-xs text-muted-foreground"><CookieSettingsLink /></p>
       </div>
     </main>
   );

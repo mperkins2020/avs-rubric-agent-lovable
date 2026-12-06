@@ -12,12 +12,16 @@
  */
 import { hasAnalyticsConsent } from "@/lib/analyticsConsent";
 import { normalizeScoredHostname } from "@/utils/analyticsHostname";
+import { identifyBookingDestination } from "@/utils/analyticsBooking";
 
 export const GA_MEASUREMENT_ID = "G-PK220LY75P";
 export const PRODUCTION_HOST = "app.valuetempo.com";
 const PRODUCTION_ORIGIN = `https://${PRODUCTION_HOST}`;
 const DISABLE_FLAG = `ga-disable-${GA_MEASUREMENT_ID}`;
 const LINKER_DOMAINS = ["www.valuetempo.com", "app.valuetempo.com"];
+// Release safety lock: separate cutover authorization is required, including
+// verified shared-stream Enhanced Measurement and final privacy wording.
+export const GA4_CUTOVER_APPROVED: boolean = false;
 
 export const RETURNING_USER_FLAG = "vt_has_visited";
 const FIRST_STARTED_FLAG = "vt_an_first_scan_started";
@@ -113,10 +117,10 @@ export function buildEventParams(name: string, params: Record<string, unknown> =
 }
 
 // ---------- Environment & context gates ----------
-let envOverride: { prod: boolean; hostname: string } | null = null;
+let envOverride: { prod: boolean; hostname: string; cutoverApproved?: boolean } | null = null;
 /** Test-only: simulate build mode and hostname. */
-export function __setAnalyticsEnvForTests(env: { prod: boolean; hostname: string } | null) {
-  envOverride = env;
+export function __setAnalyticsEnvForTests(env: { prod: boolean; hostname: string; cutoverApproved?: boolean } | null) {
+  if (import.meta.env.MODE === "test") envOverride = env;
 }
 
 export function isEligibleEnvironment(): boolean {
@@ -163,7 +167,8 @@ export function hasMeasurementPermission(): boolean {
 
 /** Full gate for loading the tag and for every send. */
 export function canMeasure(): boolean {
-  return hasMeasurementPermission() && currentContextAllowed();
+  const cutover = envOverride?.cutoverApproved ?? GA4_CUTOVER_APPROVED;
+  return cutover && hasMeasurementPermission() && currentContextAllowed();
 }
 
 // ---------- Tag lifecycle ----------
@@ -194,6 +199,7 @@ function gtag(...args: unknown[]) {
 }
 
 let tagLoaded = false;
+let tagReady = false;
 
 function safePageMeta() {
   const info = getPageInfo(window.location.pathname);
@@ -211,7 +217,7 @@ export function initAnalytics(): boolean {
   if (!canMeasure()) return false;
   if (tagLoaded) {
     w()[DISABLE_FLAG] = false;
-    return true;
+    return tagReady;
   }
   const meta = safePageMeta();
   if (!meta) return false;
@@ -232,9 +238,16 @@ export function initAnalytics(): boolean {
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
   script.dataset.vtAnalytics = "ga4";
-  document.head.appendChild(script);
   tagLoaded = true;
-  return true;
+  script.onload = () => {
+    if (!canMeasure()) return;
+    tagReady = true;
+    // Measure only the current page, never earlier navigation or product events.
+    trackPageView();
+  };
+  script.onerror = () => { tagReady = false; };
+  document.head.appendChild(script);
+  return false;
 }
 
 /** Pause/resume an already-loaded tag as the visitor enters/leaves measured routes. */
@@ -255,10 +268,9 @@ export function trackPageView(): boolean {
 }
 
 export function trackEvent(name: AnalyticsEventName | string, params?: Record<string, unknown>): boolean {
+  if (!canMeasure() || !tagReady) return false; // no payload generated or queued
   const payload = buildEventParams(name, params);
   if (!payload) return false;
-  if (!canMeasure()) return false; // dropped, never queued
-  if (!initAnalytics()) return false;
   const meta = safePageMeta();
   gtag("event", name, { ...payload, ...(meta ?? {}) });
   return true;
@@ -343,6 +355,8 @@ function firstObserved(flag: string): boolean {
 let pendingAttemptHostname: string | null | undefined;
 
 export function trackDiagnosticStarted(submittedUrl: string, isFirstAnonymous: boolean): void {
+  pendingAttemptHostname = undefined;
+  if (!canMeasure() || !tagReady) return;
   const host = normalizeScoredHostname(submittedUrl);
   pendingAttemptHostname = host;
   const params = host ? { scored_hostname: host } : {};
@@ -354,6 +368,7 @@ export function trackDiagnosticStarted(submittedUrl: string, isFirstAnonymous: b
 
 /** Called once when a user-initiated attempt completes successfully. */
 export function trackDiagnosticCompleted(): void {
+  if (pendingAttemptHostname === undefined) return;
   const host = pendingAttemptHostname ?? null;
   pendingAttemptHostname = undefined;
   const params = host ? { scored_hostname: host } : {};
@@ -364,10 +379,12 @@ export function trackDiagnosticCompleted(): void {
 }
 
 export function trackBookingClick(location: BookingLocation): void {
+  if (!canMeasure() || !tagReady) return;
+  const destination = identifyBookingDestination("https://calendar.app.google/sEEJpjA2CLK3RrRz8");
+  if (!destination) return;
   trackEvent("booking_cta_clicked", {
     location,
-    booking_provider: "google_calendar",
-    booking_link_id: "cal_main",
+    ...destination,
   });
 }
 
@@ -387,6 +404,7 @@ export function handleConsentGranted(): void {
 export function handleConsentRevoked(options: { reload?: () => void } = {}): void {
   const win = w();
   win[DISABLE_FLAG] = true;
+  tagReady = false;
   gtag("consent", "update", {
     analytics_storage: "denied",
     ad_storage: "denied",
@@ -396,6 +414,8 @@ export function handleConsentRevoked(options: { reload?: () => void } = {}): voi
   clearAnalyticsStorage();
   clearGaCookies();
   pendingAttemptHostname = undefined;
+  sessionStartTracked = false;
+  returningTracked = false;
   if (tagLoaded) {
     pendingReload = true;
     (options.reload ?? (() => window.location.reload()))();
@@ -404,7 +424,9 @@ export function handleConsentRevoked(options: { reload?: () => void } = {}): voi
 
 /** Test-only reset. */
 export function __resetAnalyticsForTests(): void {
+  if (import.meta.env.MODE !== "test") return;
   tagLoaded = false;
+  tagReady = false;
   pendingReload = false;
   sessionStartTracked = false;
   returningTracked = false;

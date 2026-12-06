@@ -31,7 +31,7 @@ export function readConsent(cookieString?: string): ConsentValue | null {
   if (!match) return null;
   let value: string;
   try {
-    value = decodeURIComponent(match[1]).trim();
+    value = decodeURIComponent(match[1]);
   } catch {
     return null;
   }
@@ -58,26 +58,45 @@ export function writeConsent(value: ConsentValue): void {
   if (typeof document === "undefined") return;
   if (value === "accepted" && isGpcEnabled()) return;
   const secureAttr = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${CONSENT_COOKIE}=${value}${cookieDomainAttr()}; path=/; max-age=${CONSENT_MAX_AGE}; SameSite=Lax${secureAttr}`;
+  try {
+    document.cookie = `${CONSENT_COOKIE}=${value}${cookieDomainAttr()}; path=/; max-age=${CONSENT_MAX_AGE}; SameSite=Lax${secureAttr}`;
+  } catch {
+    // Blocked cookies cannot grant permission. Do not crash the application.
+  }
   notifyConsentChanged();
+}
+
+/** Consent Mode also governs native Visitor interactions; it must not depend
+ * on the GA4 tag loading, build mode, hostname or cutover readiness. */
+export function signalConsent(): void {
+  if (typeof window.gtag !== "function") return;
+  window.gtag("consent", "update", {
+    analytics_storage: hasAnalyticsConsent() ? "granted" : "denied",
+    ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied",
+  });
 }
 
 type Listener = (granted: boolean) => void;
 const listeners = new Set<Listener>();
 let lastGranted: boolean | null = null;
+let lastChoice: ConsentValue | null = null;
 let channel: BroadcastChannel | null = null;
 let started = false;
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 function check() {
   const granted = hasAnalyticsConsent();
-  if (granted === lastGranted) return;
+  const choice = readConsent();
+  if (granted === lastGranted && choice === lastChoice) return;
   lastGranted = granted;
+  lastChoice = choice;
+  signalConsent();
   listeners.forEach((l) => l(granted));
 }
 
 /** Re-evaluates consent now and tells same-origin tabs to do the same. */
 export function notifyConsentChanged(): void {
+  signalConsent();
   check();
   try {
     channel?.postMessage("changed");
@@ -90,6 +109,8 @@ function start() {
   if (started || typeof window === "undefined") return;
   started = true;
   lastGranted = hasAnalyticsConsent();
+  lastChoice = readConsent();
+  signalConsent();
   try {
     if (typeof BroadcastChannel !== "undefined") {
       channel = new BroadcastChannel(CHANNEL_NAME);
@@ -100,7 +121,7 @@ function start() {
   }
   try {
     const store = (window as unknown as { cookieStore?: EventTarget }).cookieStore;
-    store?.addEventListener?.("change", () => check());
+    store?.addEventListener?.("change", check);
   } catch {
     // ignore
   }
@@ -122,6 +143,7 @@ export function onConsentChange(listener: Listener): () => void {
 export function __resetConsentForTests(): void {
   listeners.clear();
   lastGranted = null;
+  lastChoice = null;
   try {
     channel?.close();
   } catch {
@@ -134,5 +156,7 @@ export function __resetConsentForTests(): void {
   if (typeof window !== "undefined") {
     window.removeEventListener("focus", check);
     document.removeEventListener("visibilitychange", check);
+    const store = (window as unknown as { cookieStore?: EventTarget }).cookieStore;
+    store?.removeEventListener?.("change", check);
   }
 }

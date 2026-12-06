@@ -63,7 +63,7 @@
         var choice = null;
         try {
           var m = document.cookie.match(/(?:^|;\s*)vt_consent=([^;]*)/);
-          if (m) { choice = decodeURIComponent(m[1]).trim(); }
+          if (m) { choice = decodeURIComponent(m[1]); }
         } catch (e) { choice = null; }
         try { localStorage.removeItem('cookie_consent'); } catch (e) {}
         if (choice === 'accepted' && navigator.globalPrivacyControl !== true) {

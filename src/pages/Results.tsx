@@ -58,6 +58,19 @@ export default function Results() {
   const [isChatLoading, setIsChatLoading] = useState(false);
   const [isRerunning, setIsRerunning] = useState(false);
   const analyticsTrackedRef = useRef(false);
+  const autoExportedRef = useRef(false);
+
+  const exportReport = useCallback((source: 'hint_popup' | 'header_button' | 'auth_resume') => {
+    if (!companyProfile || !rubricScore || !observability) return;
+    trackEvent('pdf_export_started', { source });
+    try {
+      exportToPDF({ companyProfile, rubricScore, observability, pages });
+      trackEvent('pdf_export_completed', { source });
+    } catch {
+      // A failed generation/save handoff must never become a completed event.
+      toast.error('PDF export failed. Please try again.');
+    }
+  }, [companyProfile, rubricScore, observability, pages]);
 
   // Track first_scan_completed and save report to sessionStorage for PDF gate recovery
   useEffect(() => {
@@ -79,12 +92,11 @@ export default function Results() {
 
   // Auto-download PDF after login redirect from PDF gate
   useEffect(() => {
-    if (!initialState?.autoDownloadPdf) return;
+    if (!initialState?.autoDownloadPdf || autoExportedRef.current) return;
     if (!companyProfile || !rubricScore || !observability) return;
-    trackEvent('pdf_export_started', { source: 'auth_resume' });
-    exportToPDF({ companyProfile, rubricScore, observability, pages });
-    trackEvent('pdf_export_completed', { source: 'auth_resume' });
-  }, [initialState?.autoDownloadPdf, companyProfile, rubricScore, observability, pages]); // eslint-disable-line react-hooks/exhaustive-deps
+    autoExportedRef.current = true;
+    exportReport('auth_resume');
+  }, [initialState?.autoDownloadPdf, companyProfile, rubricScore, observability, exportReport]);
 
   // Show PDF hint popup after 2 seconds (anonymous users only)
   useEffect(() => {
@@ -103,12 +115,8 @@ export default function Results() {
       navigate('/?auth=pdf');
       return;
     }
-    if (companyProfile && rubricScore && observability) {
-      trackEvent('pdf_export_started', { source });
-      exportToPDF({ companyProfile, rubricScore, observability, pages });
-      trackEvent('pdf_export_completed', { source });
-    }
-  }, [session, companyProfile, rubricScore, observability, pages, navigate]);
+    exportReport(source);
+  }, [session, exportReport, navigate]);
 
   const handleDimensionClick = useCallback((dimension: string) => {
     const element = document.getElementById(

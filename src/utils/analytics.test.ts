@@ -14,6 +14,7 @@ import {
   trackVisit,
   trackEvent,
   trackPageView,
+  GA4_CUTOVER_APPROVED,
 } from "./analytics";
 import { __resetConsentForTests } from "@/lib/analyticsConsent";
 
@@ -26,6 +27,11 @@ function setConsent(value: string | null) {
   document.cookie = value ? `vt_consent=${value}; path=/` : "vt_consent=; path=/; max-age=0";
 }
 
+function readyTag() {
+  trackPageView();
+  document.querySelector("script[data-vt-analytics]")?.dispatchEvent(new Event("load"));
+}
+
 beforeEach(() => {
   const win = window as unknown as { dataLayer?: unknown[]; gtag?: unknown };
   win.dataLayer = [];
@@ -36,7 +42,7 @@ beforeEach(() => {
   Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
   window.history.replaceState({}, "", "/");
   __resetAnalyticsForTests();
-  __setAnalyticsEnvForTests({ prod: true, hostname: "app.valuetempo.com" });
+  __setAnalyticsEnvForTests({ prod: true, hostname: "app.valuetempo.com", cutoverApproved: true });
 });
 afterEach(() => {
   __setAnalyticsEnvForTests(null);
@@ -58,7 +64,7 @@ describe("eligibility gates", () => {
   it("does not replay events dropped before consent", () => {
     trackEvent("services_viewed");
     setConsent("accepted");
-    trackPageView();
+    readyTag();
     expect(events().map((e) => e[1])).toEqual(["page_view"]);
   });
 
@@ -81,6 +87,35 @@ describe("eligibility gates", () => {
     Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
     expect(canMeasure()).toBe(false);
     expect(trackEvent("services_viewed")).toBe(false);
+  });
+
+  it("keeps GA4 release locked until separately authorized, even with production consent", () => {
+    expect(GA4_CUTOVER_APPROVED).toBe(false);
+    __setAnalyticsEnvForTests({ prod: true, hostname: "app.valuetempo.com" });
+    setConsent("accepted");
+    expect(trackPageView()).toBe(false);
+    expect(document.querySelector("script[data-vt-analytics]")).toBeNull();
+  });
+
+  it("never builds a custom payload before consent or while the tag is loading", () => {
+    const read = vi.fn(() => "nav");
+    const params = { get location() { return read(); } };
+    trackEvent("diagnostic_cta_clicked", params);
+    setConsent("accepted");
+    trackPageView(); // script injected, not ready
+    trackEvent("diagnostic_cta_clicked", params);
+    expect(read).not.toHaveBeenCalled();
+    expect(events()).toHaveLength(0);
+    document.querySelector("script[data-vt-analytics]")?.dispatchEvent(new Event("load"));
+    expect(events().map(e => e[1])).toEqual(["page_view"]);
+  });
+
+  it("does not replay a diagnostic started before consent if acceptance arrives before completion", () => {
+    trackDiagnosticStarted("example.com", true);
+    setConsent("accepted");
+    readyTag();
+    trackDiagnosticCompleted();
+    expect(events().map(e => e[1])).toEqual(["page_view"]);
   });
 
   it.each(["/auth", "/reset-password", "/.lovable/oauth/consent", "/unknown", "/benchmark/some-slug", "/privacy"])(
@@ -106,7 +141,7 @@ describe("consent signals and configuration", () => {
   it("grants analytics only, keeps ads denied, no automatic page view, no user_id", () => {
     setConsent("accepted");
     trackPageView();
-    const consent = calls().find((c) => c[0] === "consent" && c[1] === "update")![2] as Record<string, string>;
+    const consent = calls().find((c) => c[0] === "consent" && c[1] === "update")?.[2];
     expect(consent).toEqual({
       analytics_storage: "granted",
       ad_storage: "denied",
@@ -125,7 +160,7 @@ describe("consent signals and configuration", () => {
   it("page views carry only the fixed origin, static path and title", () => {
     setConsent("accepted");
     window.history.replaceState({}, "", "/methodology?utm_source=x&email=a@b.com#frag");
-    trackPageView();
+    readyTag();
     expect(events()[0][2]).toEqual({
       page_location: "https://app.valuetempo.com/methodology",
       page_title: "Methodology",
@@ -149,8 +184,9 @@ describe("event contract", () => {
 
   it("booking clicks send only the reviewed identifiers", () => {
     setConsent("accepted");
+    readyTag();
     trackBookingClick("faq");
-    const [, name, payload] = events()[0];
+    const [, name, payload] = events()[1];
     expect(name).toBe("booking_cta_clicked");
     expect(payload).toMatchObject({ location: "faq", booking_provider: "google_calendar", booking_link_id: "cal_main" });
     expect(JSON.stringify(payload)).not.toContain("calendar.app.google");
@@ -158,16 +194,19 @@ describe("event contract", () => {
 
   it("diagnostic start/completion carry a hostname, never the submitted URL", () => {
     setConsent("accepted");
+    readyTag();
     trackDiagnosticStarted("https://www.acme.com/pricing?token=secret", true);
     trackDiagnosticCompleted();
     const names = events().map((e) => e[1]);
-    expect(names).toEqual(["first_scan_started", "diagnostic_started", "first_scan_completed", "diagnostic_completed"]);
+    expect(names).toEqual(["page_view", "first_scan_started", "diagnostic_started", "first_scan_completed", "diagnostic_completed"]);
     expect(JSON.stringify(calls())).not.toContain("secret");
     expect(JSON.stringify(calls())).not.toContain("pricing");
     // first-observed markers prevent repeats in this consented browser
     trackDiagnosticStarted("acme.com", true);
     trackDiagnosticCompleted();
-    expect(events().map((e) => e[1]).slice(4)).toEqual(["diagnostic_started", "diagnostic_completed"]);
+    expect(events().map((e) => e[1]).slice(5)).toEqual(["diagnostic_started", "diagnostic_completed"]);
+    trackDiagnosticCompleted();
+    expect(events()).toHaveLength(7); // a consumed completion cannot fire twice
   });
 });
 
@@ -176,11 +215,12 @@ describe("returning visits and withdrawal", () => {
     trackVisit();
     expect(localStorage.getItem(RETURNING_USER_FLAG)).toBeNull();
     setConsent("accepted");
-    trackPageView();
+    readyTag();
     trackVisit();
     expect(localStorage.getItem(RETURNING_USER_FLAG)).toBe("1");
     expect(events().map((e) => e[1])).toEqual(["page_view"]); // first consented visit: not returning
     __resetAnalyticsForTests();
+    readyTag();
     trackVisit();
     expect(events().map((e) => e[1])).toContain("returning_user");
     setConsent("dismissed");
@@ -198,5 +238,19 @@ describe("returning visits and withdrawal", () => {
     const before = events().length;
     expect(trackEvent("services_viewed")).toBe(false);
     expect(events().length).toBe(before);
+  });
+
+  it("preserves essential storage and cookies when withdrawing", () => {
+    setConsent("accepted");
+    readyTag();
+    localStorage.setItem("auth-session", "essential-test-value");
+    sessionStorage.setItem("lastReport", "existing-report");
+    document.cookie = "_ga=analytics; path=/";
+    document.cookie = "__dpl=essential; path=/";
+    handleConsentRevoked({ reload: () => {} });
+    expect(document.cookie).not.toContain("_ga=");
+    expect(document.cookie).toContain("__dpl=essential");
+    expect(localStorage.getItem("auth-session")).toBe("essential-test-value");
+    expect(sessionStorage.getItem("lastReport")).toBe("existing-report");
   });
 });

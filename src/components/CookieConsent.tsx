@@ -21,9 +21,9 @@ export function openCookieSettings() {
 /** Permanent "Cookie settings" link for footers, auth, not-found and error screens. */
 export function CookieSettingsLink({ className }: { className?: string }) {
   return (
-    <button type="button" onClick={openCookieSettings} className={className ?? "underline hover:text-foreground"}>
+    <Button type="button" variant="link" onClick={openCookieSettings} className={`h-auto p-0 text-inherit font-normal ${className ?? "underline hover:text-foreground"}`}>
       Cookie settings
-    </button>
+    </Button>
   );
 }
 
@@ -41,8 +41,9 @@ export const CookieConsent = () => {
       // ignore
     }
     setVisible(readConsent() === null);
-    const unsubscribe = onConsentChange(() => {
-      if (readConsent() !== null) setVisible(false);
+    const unsubscribe = onConsentChange((granted) => {
+      setVisible(readConsent() === null);
+      setAnalyticsOn(granted);
     });
     const open = () => {
       setAnalyticsOn(!isGpcEnabled() && readConsent() === "accepted");
@@ -68,7 +69,7 @@ export const CookieConsent = () => {
 
   return (
     <>
-      {visible && (
+      {visible && !settingsOpen && (
         <div
           role="dialog"
           aria-live="polite"
@@ -98,7 +99,7 @@ export const CookieConsent = () => {
                 Decline
               </Button>
               {!gpc && (
-                <Button size="sm" onClick={() => decide(true)}>
+                <Button variant="outline" size="sm" onClick={() => decide(true)}>
                   Accept
                 </Button>
               )}
@@ -108,7 +109,7 @@ export const CookieConsent = () => {
       )}
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
-        <DialogContent className="z-[110] sm:max-w-md">
+        <DialogContent className="z-[110] w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-lg bg-card sm:max-w-md data-[state=open]:animate-none">
           <DialogHeader>
             <DialogTitle>Cookie settings</DialogTitle>
             <DialogDescription>
