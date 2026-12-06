@@ -549,9 +549,9 @@ const Methodology = () => {
                 <p className="text-white/80 mb-6 max-w-md mx-auto">
                   Book a 30-min diagnostic session to walk through your AVS results and identify quick wins.
                 </p>
-                <a href="https://calendly.com/mlhperkins/30min" target="_blank" rel="noopener noreferrer">
+                <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
                   <Button size="lg" className="bg-white text-[hsl(var(--vt-violet))] hover:bg-white/90 font-semibold text-base px-8 py-3 shadow-md">
-                    Book 30-min Session →
+                    Book a Conversation →
                   </Button>
                 </a>
               </section>

@@ -430,9 +430,9 @@ const FAQ = () => {
           {/* CTA */}
           <div className="mt-8 p-6 rounded-xl bg-primary/5 border border-primary/20 text-center">
             <p className="text-muted-foreground mb-4">Have questions? Book a 30-min diagnostic session.</p>
-            <a href="https://calendly.com/mlhperkins/30min" target="_blank" rel="noopener noreferrer">
+            <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
               <Button className="gap-2">
-                Book 30-min Session <ExternalLink className="w-4 h-4" />
+                Book a Conversation <ExternalLink className="w-4 h-4" />
               </Button>
             </a>
           </div>

@@ -439,9 +439,9 @@ The observability infrastructure largely exists.</p>
                       Analyze My Product
                     </a>
                   </Button>
-                  <a href="https://calendly.com/mlhperkins/30min" target="_blank" rel="noopener noreferrer">
+                  <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
                     <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                      Book 30-min Session
+                      Book a Conversation
                     </Button>
                   </a>
                 </div>

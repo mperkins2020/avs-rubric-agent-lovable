@@ -457,7 +457,7 @@ export default function BuyabilityBenchmarkMay2026() {
                   className="bg-white text-vt-midnight hover:bg-white/90 rounded-[24px] h-12 px-7"
                 >
                   <a
-                    href="https://calendly.com/mlhperkins/30min"
+                    href="https://calendar.app.google/sEEJpjA2CLK3RrRz8"
                     target="_blank"
                     rel="noopener noreferrer"
                   >

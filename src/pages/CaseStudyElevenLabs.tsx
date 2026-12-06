@@ -373,8 +373,8 @@ export default function CaseStudyElevenLabs() {
               </a>
             </Button>
             <Button variant="outline" asChild>
-              <a href="https://calendly.com/mlhperkins/30min" target="_blank" rel="noopener noreferrer" className="gap-2">
-                Book 30-min Session
+              <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer" className="gap-2">
+                Book a Conversation
                 <ArrowRight className="w-4 h-4" />
               </a>
             </Button>

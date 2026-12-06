@@ -253,7 +253,7 @@ export default function AISpeechBenchmarkJune2026() {
                   </a>
                 </Button>
                 <a
-                  href="https://calendly.com/mlhperkins/30min"
+                  href="https://calendar.app.google/sEEJpjA2CLK3RrRz8"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm font-medium text-vt-midnight hover:text-[hsl(var(--vt-violet))] transition-colors inline-flex items-center gap-1 flex-shrink-0"
@@ -499,7 +499,7 @@ export default function AISpeechBenchmarkJune2026() {
                   size="lg"
                   className="bg-white text-vt-midnight hover:bg-white/90 rounded-[24px] h-12 px-7"
                 >
-                  <a href="https://calendly.com/mlhperkins/30min" target="_blank" rel="noopener noreferrer">
+                  <a href="https://calendar.app.google/sEEJpjA2CLK3RrRz8" target="_blank" rel="noopener noreferrer">
                     Request a score walkthrough →
                   </a>
                 </Button>

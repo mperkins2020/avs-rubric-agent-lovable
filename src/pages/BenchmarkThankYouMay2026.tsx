@@ -121,7 +121,7 @@ export default function BenchmarkThankYouMay2026() {
                 className="bg-vt-midnight text-white hover:bg-vt-midnight/90 rounded-[24px] h-12 px-7"
               >
                 <a
-                  href="https://calendly.com/mlhperkins/30min"
+                  href="https://calendar.app.google/sEEJpjA2CLK3RrRz8"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
