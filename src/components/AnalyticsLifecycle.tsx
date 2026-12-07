@@ -1,12 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
-import { hasAnalyticsConsent, onConsentChange } from "@/lib/analyticsConsent";
+import { onConsentChange } from "@/lib/analyticsConsent";
 import {
-  clearAnalyticsStorage,
   handleConsentGranted,
-  handleConsentRevoked,
   hasMeasurementPermission,
-  isEligibleEnvironment,
   syncRouteGate,
   trackPageView,
   trackVisit,
@@ -23,14 +20,12 @@ export function AnalyticsLifecycle() {
   const lastPathRef = useRef<string | null>(null);
 
   useEffect(() => {
-    // Analytics-only storage must not exist without valid consent.
-    if (!hasAnalyticsConsent() || !isEligibleEnvironment()) clearAnalyticsStorage();
-    return onConsentChange((granted) => {
-      if (granted) {
+    // The early bootstrap already cleared analytics-only storage without consent;
+    // the shared module suppresses, cleans up and reloads on loss of eligibility.
+    return onConsentChange((snapshot) => {
+      if (snapshot.mayCollect) {
         lastPathRef.current = window.location.pathname;
         handleConsentGranted();
-      } else {
-        handleConsentRevoked();
       }
     });
   }, []);

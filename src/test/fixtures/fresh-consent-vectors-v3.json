@@ -1,0 +1,1414 @@
+{
+ "_comment": "Shared vectors for Fresh Consent Migration Contract v3. CONTRACT_VERSION (cookie value) = 2. `decision` cases test the pure decision function: occurrences of vt_consent and vt_consent_v are COUNTED BEFORE any filtering, decoding or size check; any valid dismissed wins; otherwise fresh needs exactly one vt_consent equal to accepted and exactly one vt_consent_v equal to 2. `removeCompanion` is the only cookie change the decision function may request (GPC invalidation of a fresh acceptance, or removal of a stale companion when state is not fresh); `stateAfter` is the state once it is applied. `transitions` define fault-injected sequences (deleteFails: deletes of the named cookie have no effect; writeFails: writes of the named cookie have no effect; blockAll: all writes and deletes have no effect). `residual: true` marks outcomes the contract documents as NOT prevented (they need Michelle's explicit approval). Generated and verified with Fresh_Consent_Reference_Simulator_v3.mjs.",
+ "contractVersion": "2",
+ "decision": [
+  {
+   "name": "fresh visitor",
+   "input": {
+    "cookie": "",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "unanswered",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "unanswered"
+   }
+  },
+  {
+   "name": "legacy accepted only",
+   "input": {
+    "cookie": "vt_consent=accepted",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "fresh acceptance",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "fresh",
+    "mayCollect": true,
+    "removeCompanion": false,
+    "stateAfter": "fresh"
+   }
+  },
+  {
+   "name": "fresh acceptance, locked",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "fresh",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "fresh"
+   }
+  },
+  {
+   "name": "fresh acceptance, GPC on",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2",
+    "gpc": true,
+    "locked": false
+   },
+   "expect": {
+    "state": "fresh",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "fresh acceptance, GPC on, locked",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2",
+    "gpc": true,
+    "locked": true
+   },
+   "expect": {
+    "state": "fresh",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "legacy accepted, GPC on",
+   "input": {
+    "cookie": "vt_consent=accepted",
+    "gpc": true,
+    "locked": false
+   },
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "legacy accepted, locked",
+   "input": {
+    "cookie": "vt_consent=accepted",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "version 3 companion",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=3",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "version 3 companion, locked",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=3",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "empty companion",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "duplicate identical companion",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "conflicting companions",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2; vt_consent_v=3",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "valid companion plus malformed duplicate companion",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2; vt_consent_v=%E0%A4%A",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "valid companion plus malformed duplicate companion, locked",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2; vt_consent_v=%E0%A4%A",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "valid companion plus oversized duplicate companion",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2; vt_consent_v=99999999999999999999999999999999999999999999999999999999999999999999999999999999",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "valid companion plus oversized duplicate companion, locked",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=2; vt_consent_v=99999999999999999999999999999999999999999999999999999999999999999999999999999999",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "duplicate accepted cookies with valid companion",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent=accepted; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "duplicate accepted cookies, locked",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent=accepted; vt_consent_v=2",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "accepted plus unknown consent value",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent=yes; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "accepted plus unknown consent value, locked",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent=yes; vt_consent_v=2",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "accepted plus undecodable consent value",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent=%E0%A4%A; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "accepted plus oversized consent value",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "companion without consent",
+   "input": {
+    "cookie": "vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "unanswered"
+   }
+  },
+  {
+   "name": "dismissed alone",
+   "input": {
+    "cookie": "vt_consent=dismissed",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "declined"
+   }
+  },
+  {
+   "name": "dismissed plus companion",
+   "input": {
+    "cookie": "vt_consent=dismissed; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "declined"
+   }
+  },
+  {
+   "name": "dismissed plus companion, locked",
+   "input": {
+    "cookie": "vt_consent=dismissed; vt_consent_v=2",
+    "gpc": false,
+    "locked": true
+   },
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "declined"
+   }
+  },
+  {
+   "name": "dismissed and accepted (valid dismissed wins)",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent=dismissed; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "declined"
+   }
+  },
+  {
+   "name": "dismissed plus oversized junk (valid dismissed wins)",
+   "input": {
+    "cookie": "vt_consent=dismissed; vt_consent=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "declined"
+   }
+  },
+  {
+   "name": "dismissed, GPC on",
+   "input": {
+    "cookie": "vt_consent=dismissed",
+    "gpc": true,
+    "locked": false
+   },
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "declined"
+   }
+  },
+  {
+   "name": "undecodable consent alone",
+   "input": {
+    "cookie": "vt_consent=%E0%A4%A",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "undecodable companion with accepted",
+   "input": {
+    "cookie": "vt_consent=accepted; vt_consent_v=%E0%A4%A",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "legacy"
+   }
+  },
+  {
+   "name": "trailing space token",
+   "input": {
+    "cookie": "vt_consent=accepted%20; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "oversize consent value alone",
+   "input": {
+    "cookie": "vt_consent=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "unknown token",
+   "input": {
+    "cookie": "vt_consent=yes; vt_consent_v=2",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": true,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "empty consent value",
+   "input": {
+    "cookie": "vt_consent=",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "inconsistent"
+   }
+  },
+  {
+   "name": "unrelated cookie names are ignored",
+   "input": {
+    "cookie": "vt_consentx=accepted; xvt_consent_v=2; VT_CONSENT=accepted",
+    "gpc": false,
+    "locked": false
+   },
+   "expect": {
+    "state": "unanswered",
+    "mayCollect": false,
+    "removeCompanion": false,
+    "stateAfter": "unanswered"
+   }
+  }
+ ],
+ "transitions": [
+  {
+   "id": "T01",
+   "group": "A accept",
+   "name": "clean accept from unanswered",
+   "initial": {
+    "cookies": []
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "fresh",
+    "mayCollect": true,
+    "companion": [
+     "2"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T02",
+   "group": "A accept",
+   "name": "stale version-3 companion is removed and verified before accepted is written",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=3"
+    ]
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "fresh",
+    "mayCollect": true,
+    "companion": [
+     "2"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T03",
+   "group": "A accept",
+   "name": "prior decline plus stale companion: stale removed, accepted replaces dismissed, companion written",
+   "initial": {
+    "cookies": [
+     "vt_consent=dismissed",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "fresh",
+    "mayCollect": true,
+    "companion": [
+     "2"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T04",
+   "group": "A accept",
+   "name": "stale companion cannot be removed: abort before accepted is written",
+   "initial": {
+    "cookies": [
+     "vt_consent_v=3"
+    ]
+   },
+   "faults": {
+    "deleteFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "companion": [
+     "3"
+    ],
+    "consent": []
+   },
+   "residual": false
+  },
+  {
+   "id": "T05",
+   "group": "B partial writes",
+   "name": "interrupted after the stale-companion step",
+   "initial": {
+    "cookies": [
+     "vt_consent_v=3"
+    ]
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "accept",
+     "args": {
+      "interruptAfter": 1
+     }
+    }
+   ],
+   "expect": {
+    "state": "unanswered",
+    "mayCollect": false,
+    "companion": [],
+    "consent": []
+   },
+   "residual": false
+  },
+  {
+   "id": "T06",
+   "group": "B partial writes",
+   "name": "interrupted after accepted (no companion): never fresh",
+   "initial": {
+    "cookies": []
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "accept",
+     "args": {
+      "interruptAfter": 2
+     }
+    }
+   ],
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T07",
+   "group": "B partial writes",
+   "name": "companion write fails, prior unanswered: rolled back, not enabled",
+   "initial": {
+    "cookies": []
+   },
+   "faults": {
+    "writeFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "unanswered",
+    "mayCollect": false,
+    "companion": [],
+    "consent": []
+   },
+   "residual": false
+  },
+  {
+   "id": "T08",
+   "group": "B partial writes",
+   "name": "companion write fails, prior declined: dismissed restored",
+   "initial": {
+    "cookies": [
+     "vt_consent=dismissed"
+    ]
+   },
+   "faults": {
+    "writeFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T09",
+   "group": "B partial writes",
+   "name": "accepted write blocked, prior declined: abort, decline stands",
+   "initial": {
+    "cookies": [
+     "vt_consent=dismissed"
+    ]
+   },
+   "faults": {
+    "writeFails": [
+     "vt_consent"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T10",
+   "group": "B partial writes",
+   "name": "cookies fully blocked: nothing enabled",
+   "initial": {
+    "cookies": []
+   },
+   "faults": {
+    "blockAll": true
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "unanswered",
+    "mayCollect": false,
+    "companion": [],
+    "consent": []
+   },
+   "residual": false
+  },
+  {
+   "id": "T11",
+   "group": "B partial writes",
+   "name": "another tab declines between accepted and companion: decline wins, not enabled",
+   "initial": {
+    "cookies": []
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "accept",
+     "args": {
+      "hookDecline": true
+     }
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T12",
+   "group": "E GPC",
+   "name": "GPC appears between read-back and enable: invalidated, not enabled",
+   "initial": {
+    "cookies": []
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "accept",
+     "args": {
+      "gpcBeforeEnable": true
+     }
+    }
+   ],
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T13",
+   "group": "D withdrawal",
+   "name": "clean withdrawal from fresh",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "withdraw"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T14",
+   "group": "D withdrawal",
+   "name": "companion deletion fails but overwrite works; legacy tab then writes accepted: not fresh",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {
+    "deleteFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "withdraw"
+    },
+    {
+     "do": "legacyWrite"
+    }
+   ],
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "companion": [
+     "0"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T15",
+   "group": "D withdrawal",
+   "name": "RESIDUAL: deletion and overwrite both fail; legacy tab writes accepted: fresh again",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {
+    "deleteFails": [
+     "vt_consent_v"
+    ],
+    "writeFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "withdraw"
+    },
+    {
+     "do": "legacyWrite"
+    }
+   ],
+   "expect": {
+    "state": "fresh",
+    "mayCollect": true,
+    "companion": [
+     "2"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": true
+  },
+  {
+   "id": "T16",
+   "group": "D withdrawal",
+   "name": "deletion fails; another host or reload observes declined plus stale companion and cleans it once storage recovers",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {
+    "deleteFails": [
+     "vt_consent_v"
+    ],
+    "writeFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "withdraw"
+    },
+    {
+     "do": "clearFaults"
+    },
+    {
+     "do": "observe"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T17",
+   "group": "D withdrawal",
+   "name": "dismissed write blocked but companion removal works: legacy, not consented, no reload",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {
+    "writeFails": [
+     "vt_consent"
+    ]
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "withdraw"
+    }
+   ],
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T17b",
+   "group": "D withdrawal",
+   "name": "RESIDUAL: all cookie writes and deletes fail: in-memory denial only, no reload; a new document reads fresh",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {
+    "blockAll": true
+   },
+   "env": {},
+   "steps": [
+    {
+     "do": "withdraw"
+    }
+   ],
+   "expect": {
+    "state": "fresh",
+    "mayCollect": true,
+    "companion": [
+     "2"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": true
+  },
+  {
+   "id": "T18",
+   "group": "D withdrawal",
+   "name": "legacy tab writes accepted after a clean withdrawal: legacy, not consented",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "withdraw"
+    },
+    {
+     "do": "legacyWrite"
+    }
+   ],
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T19",
+   "group": "E GPC",
+   "name": "GPC invalidates fresh acceptance; GPC later off: legacy, fresh accept required",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {
+    "gpc": true
+   },
+   "steps": [
+    {
+     "do": "gpcInvalidate"
+    },
+    {
+     "do": "setEnv",
+     "args": {
+      "gpc": false
+     }
+    }
+   ],
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T20",
+   "group": "E GPC",
+   "name": "GPC invalidation: deletion fails, overwrite works; GPC off: not consented",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {
+    "deleteFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {
+    "gpc": true
+   },
+   "steps": [
+    {
+     "do": "gpcInvalidate"
+    },
+    {
+     "do": "setEnv",
+     "args": {
+      "gpc": false
+     }
+    }
+   ],
+   "expect": {
+    "state": "inconsistent",
+    "mayCollect": false,
+    "companion": [
+     "0"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T21",
+   "group": "E GPC",
+   "name": "RESIDUAL: GPC invalidation fails completely; GPC later off in a new document: resumes",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {
+    "deleteFails": [
+     "vt_consent_v"
+    ],
+    "writeFails": [
+     "vt_consent_v"
+    ]
+   },
+   "env": {
+    "gpc": true
+   },
+   "steps": [
+    {
+     "do": "gpcInvalidate"
+    },
+    {
+     "do": "setEnv",
+     "args": {
+      "gpc": false
+     }
+    }
+   ],
+   "expect": {
+    "state": "fresh",
+    "mayCollect": true,
+    "companion": [
+     "2"
+    ],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": true
+  },
+  {
+   "id": "T22",
+   "group": "E GPC",
+   "name": "GPC never writes dismissed; existing decline untouched",
+   "initial": {
+    "cookies": [
+     "vt_consent=dismissed"
+    ]
+   },
+   "faults": {},
+   "env": {
+    "gpc": true
+   },
+   "steps": [
+    {
+     "do": "gpcInvalidate"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T23",
+   "group": "E GPC",
+   "name": "accept refused under GPC: no writes",
+   "initial": {
+    "cookies": []
+   },
+   "faults": {},
+   "env": {
+    "gpc": true
+   },
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "unanswered",
+    "mayCollect": false,
+    "companion": [],
+    "consent": []
+   },
+   "residual": false
+  },
+  {
+   "id": "T24",
+   "group": "F lock",
+   "name": "locked: accept refused, existing legacy acceptance untouched",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted"
+    ]
+   },
+   "faults": {},
+   "env": {
+    "locked": true
+   },
+   "steps": [
+    {
+     "do": "accept"
+    }
+   ],
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T25",
+   "group": "F lock",
+   "name": "locked: GPC invalidation still applies",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {
+    "locked": true,
+    "gpc": true
+   },
+   "steps": [
+    {
+     "do": "gpcInvalidate"
+    }
+   ],
+   "expect": {
+    "state": "legacy",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "accepted"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T26",
+   "group": "F lock",
+   "name": "locked: withdrawal still works",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {
+    "locked": true
+   },
+   "steps": [
+    {
+     "do": "withdraw"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T27",
+   "group": "G cross-host",
+   "name": "other host withdraws; this host's next check sees declined",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "externalWithdrawOtherHost"
+    },
+    {
+     "do": "observe"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  },
+  {
+   "id": "T28",
+   "group": "H dispatch",
+   "name": "cookie changed between two events: the second event's check fails",
+   "initial": {
+    "cookies": [
+     "vt_consent=accepted",
+     "vt_consent_v=2"
+    ]
+   },
+   "faults": {},
+   "env": {},
+   "steps": [
+    {
+     "do": "observe"
+    },
+    {
+     "do": "externalWithdrawOtherHost"
+    },
+    {
+     "do": "observe"
+    }
+   ],
+   "expect": {
+    "state": "declined",
+    "mayCollect": false,
+    "companion": [],
+    "consent": [
+     "dismissed"
+    ]
+   },
+   "residual": false
+  }
+ ]
+}

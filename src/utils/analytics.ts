@@ -2,31 +2,44 @@
  * Single owner of Google Analytics (GA4) for the app.
  *
  * Nothing here loads, configures or sends anything unless ALL of these hold,
- * re-checked synchronously before every action:
- *   - production build (import.meta.env.PROD) on exactly app.valuetempo.com
- *   - valid `vt_consent=accepted` and no Global Privacy Control signal
+ * re-checked synchronously before every action (contract v3 §7, via the
+ * shared decision module `@/lib/analyticsConsent`):
+ *   - release lock open, production build on exactly app.valuetempo.com
+ *   - `fresh` consent (vt_consent=accepted + vt_consent_v=2), no GPC,
+ *     no ga-disable flag, and no document-lifetime invalidation latch
  *   - an allowlisted static route with no auth/token-bearing query or hash
  * Events outside those conditions are dropped immediately — never queued or
  * replayed. Only allowlisted event names and parameter values are sent; no
  * user IDs, emails, scores, URLs or free text. Advertising signals stay denied.
  */
-import { hasAnalyticsConsent } from "@/lib/analyticsConsent";
+import {
+  ANALYTICS_STORAGE_KEYS,
+  GA4_CUTOVER_APPROVED,
+  GA_DISABLE_FLAG,
+  GA_MEASUREMENT_ID,
+  PRODUCTION_HOST,
+  RETURNING_USER_FLAG,
+  __setConsentEnvForTests,
+  checkDispatch,
+  clearAnalyticsMarkers,
+  clearGaCookies,
+  isLatched,
+  isProductionHost,
+  markTagLoaded,
+  mayCollectNow,
+  onSuppress,
+  readDecision,
+  suppressNow,
+} from "@/lib/analyticsConsent";
 import { normalizeScoredHostname } from "@/utils/analyticsHostname";
 import { identifyBookingDestination } from "@/utils/analyticsBooking";
 
-export const GA_MEASUREMENT_ID = "G-PK220LY75P";
-export const PRODUCTION_HOST = "app.valuetempo.com";
+export { GA_MEASUREMENT_ID, PRODUCTION_HOST, GA4_CUTOVER_APPROVED, RETURNING_USER_FLAG };
 const PRODUCTION_ORIGIN = `https://${PRODUCTION_HOST}`;
-const DISABLE_FLAG = `ga-disable-${GA_MEASUREMENT_ID}`;
+const DISABLE_FLAG = GA_DISABLE_FLAG;
 const LINKER_DOMAINS = ["www.valuetempo.com", "app.valuetempo.com"];
-// Release safety lock: separate cutover authorization is required, including
-// verified shared-stream Enhanced Measurement and final privacy wording.
-export const GA4_CUTOVER_APPROVED: boolean = false;
-
-export const RETURNING_USER_FLAG = "vt_has_visited";
-const FIRST_STARTED_FLAG = "vt_an_first_scan_started";
-const FIRST_COMPLETED_FLAG = "vt_an_first_scan_completed";
-const ANALYTICS_STORAGE_KEYS = [RETURNING_USER_FLAG, FIRST_STARTED_FLAG, FIRST_COMPLETED_FLAG];
+// The release lock GA4_CUTOVER_APPROVED lives in the shared consent module.
+const [, FIRST_STARTED_FLAG, FIRST_COMPLETED_FLAG] = ANALYTICS_STORAGE_KEYS;
 
 /** Static, allowlisted pages and their static titles. Anything else is not measured. */
 const PAGE_TITLES: Record<string, string> = {
@@ -117,17 +130,13 @@ export function buildEventParams(name: string, params: Record<string, unknown> =
 }
 
 // ---------- Environment & context gates ----------
-let envOverride: { prod: boolean; hostname: string; cutoverApproved?: boolean } | null = null;
-/** Test-only: simulate build mode and hostname. */
+/** Test-only: simulate build mode, hostname and the release lock. */
 export function __setAnalyticsEnvForTests(env: { prod: boolean; hostname: string; cutoverApproved?: boolean } | null) {
-  if (import.meta.env.MODE === "test") envOverride = env;
+  __setConsentEnvForTests(env);
 }
 
 export function isEligibleEnvironment(): boolean {
-  if (typeof window === "undefined") return false;
-  const prod = envOverride ? envOverride.prod : import.meta.env.PROD === true;
-  const host = envOverride ? envOverride.hostname : window.location.hostname;
-  return prod && host === PRODUCTION_HOST;
+  return isProductionHost();
 }
 
 export function getPageInfo(pathname: string): { path: string; title: string } | null {
@@ -158,17 +167,15 @@ function currentContextAllowed(): boolean {
   return !!getPageInfo(pathname) && !isSensitiveContext(search, hash);
 }
 
-let pendingReload = false;
-
-/** Environment + consent (no route check). Gate for analytics-only storage. */
+/** Full §7 eligibility without the route check. Gate for analytics-only storage. */
 export function hasMeasurementPermission(): boolean {
-  return !pendingReload && isEligibleEnvironment() && hasAnalyticsConsent();
+  return checkDispatch();
 }
 
-/** Full gate for loading the tag and for every send. */
+/** Full gate for loading the tag and for every send, rechecked synchronously. */
 export function canMeasure(): boolean {
-  const cutover = envOverride?.cutoverApproved ?? GA4_CUTOVER_APPROVED;
-  return cutover && hasMeasurementPermission() && currentContextAllowed();
+  if (typeof window === "undefined" || !currentContextAllowed()) return false;
+  return checkDispatch();
 }
 
 // ---------- Tag lifecycle ----------
@@ -239,6 +246,7 @@ export function initAnalytics(): boolean {
   script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
   script.dataset.vtAnalytics = "ga4";
   tagLoaded = true;
+  markTagLoaded();
   script.onload = () => {
     if (!canMeasure()) return;
     tagReady = true;
@@ -253,7 +261,7 @@ export function initAnalytics(): boolean {
 /** Pause/resume an already-loaded tag as the visitor enters/leaves measured routes. */
 export function syncRouteGate(): void {
   if (!tagLoaded) return;
-  w()[DISABLE_FLAG] = !canMeasure();
+  w()[DISABLE_FLAG] = isLatched() || !(currentContextAllowed() && mayCollectNow({ ignoreGaDisable: true }));
 }
 
 /** One sanitized page view for the current eligible screen. */
@@ -276,6 +284,25 @@ export function trackEvent(name: AnalyticsEventName | string, params?: Record<st
   return true;
 }
 
+// ---------- Native custom events (generation-time gate, contract v3 §7/§12.6) ----------
+declare global {
+  interface Window {
+    __lovableEvents?: {
+      track?: (event: string, properties?: Record<string, unknown>) => string | null;
+    };
+  }
+}
+/** Reviewed native `project.*` events. Empty: the app generates none today. */
+const NATIVE_EVENTS: readonly string[] = [];
+
+/** The only permitted emitter of native custom events: the payload is not even built unless eligible now. */
+export function trackNativeEvent(name: string, build?: () => Record<string, string>): boolean {
+  if (!NATIVE_EVENTS.includes(name)) return false;
+  if (!canMeasure()) return false;
+  window.__lovableEvents?.track?.(name, build ? build() : undefined);
+  return true;
+}
+
 // ---------- Analytics-only storage ----------
 function storageGet(key: string): string | null {
   try {
@@ -293,34 +320,7 @@ function storageSet(key: string, value: string) {
 }
 
 export function clearAnalyticsStorage(): void {
-  for (const key of ANALYTICS_STORAGE_KEYS) {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // ignore
-    }
-  }
-}
-
-function clearGaCookies(): void {
-  let names: string[] = [];
-  try {
-    names = document.cookie
-      .split(";")
-      .map((c) => c.split("=")[0].trim())
-      .filter((n) => /^(_ga(_.*)?|_gid|_gat(_.*)?)$/.test(n));
-  } catch {
-    return;
-  }
-  const host = window.location.hostname;
-  const parts = host.split(".");
-  const domains = [""];
-  for (let i = 0; i < parts.length - 1; i++) domains.push(`; domain=.${parts.slice(i).join(".")}`);
-  for (const name of names) {
-    for (const d of domains) {
-      document.cookie = `${name}=; path=/${d}; max-age=0; SameSite=Lax`;
-    }
-  }
+  clearAnalyticsMarkers();
 }
 
 let sessionStartTracked = false;
@@ -389,6 +389,14 @@ export function trackBookingClick(location: BookingLocation): void {
 }
 
 // ---------- Consent transitions ----------
+// Suppression (withdrawal, GPC, failed recheck) drops all in-memory analytics state.
+onSuppress(() => {
+  tagReady = false;
+  pendingAttemptHostname = undefined;
+  sessionStartTracked = false;
+  returningTracked = false;
+});
+
 /** Visitor's effective consent was granted (accept, sibling-site accept). */
 export function handleConsentGranted(): void {
   trackPageView();
@@ -402,22 +410,10 @@ export function handleConsentGranted(): void {
  * (report recovery uses existing session storage).
  */
 export function handleConsentRevoked(options: { reload?: () => void } = {}): void {
-  const win = w();
-  win[DISABLE_FLAG] = true;
-  tagReady = false;
-  gtag("consent", "update", {
-    analytics_storage: "denied",
-    ad_storage: "denied",
-    ad_user_data: "denied",
-    ad_personalization: "denied",
-  });
-  clearAnalyticsStorage();
+  suppressNow();
   clearGaCookies();
-  pendingAttemptHostname = undefined;
-  sessionStartTracked = false;
-  returningTracked = false;
-  if (tagLoaded) {
-    pendingReload = true;
+  // Reload tag-free only when the decline is persisted (contract v3 §5.5).
+  if (tagLoaded && readDecision().state === "declined") {
     (options.reload ?? (() => window.location.reload()))();
   }
 }
@@ -427,7 +423,6 @@ export function __resetAnalyticsForTests(): void {
   if (import.meta.env.MODE !== "test") return;
   tagLoaded = false;
   tagReady = false;
-  pendingReload = false;
   sessionStartTracked = false;
   returningTracked = false;
   pendingAttemptHostname = undefined;

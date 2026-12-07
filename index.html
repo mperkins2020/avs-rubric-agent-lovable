@@ -46,8 +46,9 @@
       }
     </script>
 
-    <!-- Consent Mode defaults (no Google tag is loaded here). GA4 is loaded only by
-         src/utils/analytics.ts after valid consent on the production host. -->
+    <!-- Consent Mode defaults: everything denied, no Google tag loaded here. The
+         consent decision (contract v3) runs in src/lib/consentBootstrap.ts before
+         the application entry; GA4 loads only from src/utils/analytics.ts. -->
     <script>
       window.consentAskEverywhere = true;
       window.dataLayer = window.dataLayer || [];
@@ -59,27 +60,12 @@
         ad_personalization: 'denied',
         wait_for_update: 500
       });
-      (function () {
-        var choice = null;
-        try {
-          var m = document.cookie.match(/(?:^|;\s*)vt_consent=([^;]*)/);
-          if (m) { choice = decodeURIComponent(m[1]); }
-        } catch (e) { choice = null; }
-        try { localStorage.removeItem('cookie_consent'); } catch (e) {}
-        if (choice === 'accepted' && navigator.globalPrivacyControl !== true) {
-          gtag('consent', 'update', {
-            analytics_storage: 'granted',
-            ad_storage: 'denied',
-            ad_user_data: 'denied',
-            ad_personalization: 'denied'
-          });
-        }
-      })();
     </script>
   </head>
 
   <body>
     <div id="root"></div>
+    <script type="module" src="/src/lib/consentBootstrap.ts"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

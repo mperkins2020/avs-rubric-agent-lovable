@@ -9,7 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { isGpcEnabled, onConsentChange, readConsent, writeConsent } from "@/lib/analyticsConsent";
+import {
+  acceptConsent,
+  getConsentSnapshot,
+  isGpcEnabled,
+  onConsentChange,
+  withdrawConsent,
+  type ConsentSnapshot,
+} from "@/lib/analyticsConsent";
 
 export const CANONICAL_PRIVACY_URL = "https://www.valuetempo.com/privacy";
 const OPEN_SETTINGS_EVENT = "vt:open-cookie-settings";
@@ -27,26 +34,34 @@ export function CookieSettingsLink({ className }: { className?: string }) {
   );
 }
 
+/** Prompt only while unlocked and no valid choice exists (contract v3 §3, §9). */
+function promptWanted(s: ConsentSnapshot) {
+  return !s.locked && (s.state === "unanswered" || s.state === "legacy" || s.state === "inconsistent");
+}
+const isOn = (s: ConsentSnapshot) => s.state === "fresh" && !s.gpc && !s.locked;
+
 export const CookieConsent = () => {
-  const [visible, setVisible] = useState(false);
+  const [snapshot, setSnapshot] = useState<ConsentSnapshot>(() => getConsentSnapshot());
+  const [visible, setVisible] = useState(() => promptWanted(getConsentSnapshot()));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [analyticsOn, setAnalyticsOn] = useState(false);
-  const gpc = isGpcEnabled();
+  const [initiallyOn, setInitiallyOn] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const gpc = snapshot.gpc;
 
   useEffect(() => {
-    // Legacy localStorage answer is never upgraded to acceptance.
-    try {
-      localStorage.removeItem("cookie_consent");
-    } catch {
-      // ignore
-    }
-    setVisible(readConsent() === null);
-    const unsubscribe = onConsentChange((granted) => {
-      setVisible(readConsent() === null);
-      setAnalyticsOn(granted);
+    const unsubscribe = onConsentChange((next) => {
+      setSnapshot(next);
+      setVisible(promptWanted(next));
+      setAnalyticsOn(isOn(next));
     });
     const open = () => {
-      setAnalyticsOn(!isGpcEnabled() && readConsent() === "accepted");
+      const now = getConsentSnapshot();
+      setSnapshot(now);
+      setAnalyticsOn(isOn(now));
+      setInitiallyOn(isOn(now));
+      setSaveFailed(false);
       setSettingsOpen(true);
     };
     window.addEventListener(OPEN_SETTINGS_EVENT, open);
@@ -56,16 +71,53 @@ export const CookieConsent = () => {
     };
   }, []);
 
-  const decide = (granted: boolean) => {
-    writeConsent(granted && !isGpcEnabled() ? "accepted" : "dismissed");
-    setVisible(false);
+  /** Result-aware: the prompt closes only when the choice was verifiably stored. */
+  const run = async (action: () => Promise<boolean>, onDone: () => void) => {
+    if (busy) return;
+    setBusy(true);
+    setSaveFailed(false);
+    let ok = false;
+    try {
+      ok = await action();
+    } catch {
+      ok = false;
+    }
+    setBusy(false);
+    setSnapshot(getConsentSnapshot());
+    if (ok) onDone();
+    else setSaveFailed(true);
   };
 
+  const decide = (granted: boolean) =>
+    run(
+      async () => (granted ? (await acceptConsent()).ok : (await withdrawConsent()).persisted),
+      () => setVisible(false),
+    );
+
   const saveSettings = () => {
-    writeConsent(analyticsOn && !isGpcEnabled() ? "accepted" : "dismissed");
-    setSettingsOpen(false);
-    setVisible(false);
+    // Under GPC, Save never writes anything (no implicit decline).
+    if (isGpcEnabled()) {
+      setSettingsOpen(false);
+      return;
+    }
+    if (analyticsOn === initiallyOn && analyticsOn) {
+      setSettingsOpen(false);
+      return;
+    }
+    return run(
+      async () => (analyticsOn ? (await acceptConsent()).ok : (await withdrawConsent()).persisted),
+      () => {
+        setSettingsOpen(false);
+        setVisible(false);
+      },
+    );
   };
+
+  const failureNote = saveFailed && (
+    <p role="alert" className="mt-2 text-xs text-destructive">
+      We couldn't save your choice, so optional analytics stays off. Your browser may be blocking cookies.
+    </p>
+  );
 
   return (
     <>
@@ -91,15 +143,16 @@ export const CookieConsent = () => {
                 Your browser's privacy signal is enabled, so optional analytics stays off.
               </p>
             )}
+            {failureNote}
             <div className="mt-4 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
               <Button variant="ghost" size="sm" onClick={openCookieSettings}>
                 Cookie settings
               </Button>
-              <Button variant="outline" size="sm" onClick={() => decide(false)}>
+              <Button variant="outline" size="sm" disabled={busy} onClick={() => decide(false)}>
                 Decline
               </Button>
-              {!gpc && (
-                <Button variant="outline" size="sm" onClick={() => decide(true)}>
+              {snapshot.acceptAvailable && (
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => decide(true)}>
                   Accept
                 </Button>
               )}
@@ -147,13 +200,14 @@ export const CookieConsent = () => {
                 id="vt-analytics-switch"
                 aria-label="Analytics"
                 checked={!gpc && analyticsOn}
-                disabled={gpc}
+                disabled={gpc || (!snapshot.acceptAvailable && !initiallyOn)}
                 onCheckedChange={setAnalyticsOn}
               />
             </div>
           </div>
+          {failureNote}
           <DialogFooter>
-            <Button size="sm" onClick={saveSettings}>
+            <Button size="sm" disabled={busy} onClick={saveSettings}>
               Save choices
             </Button>
           </DialogFooter>

@@ -16,15 +16,18 @@ import {
   trackPageView,
   GA4_CUTOVER_APPROVED,
 } from "./analytics";
-import { __resetConsentForTests } from "@/lib/analyticsConsent";
+import { __resetConsentForTests, isLatched } from "@/lib/analyticsConsent";
+import { trackNativeEvent } from "./analytics";
 
 type Call = unknown[];
 const calls = (): Call[] =>
   ((window as unknown as { dataLayer?: IArguments[] }).dataLayer ?? []).map((a) => Array.from(a));
 const events = () => calls().filter((c) => c[0] === "event");
 
+/** "accepted" means a contract-v3 fresh acceptance (accepted + vt_consent_v=2). */
 function setConsent(value: string | null) {
   document.cookie = value ? `vt_consent=${value}; path=/` : "vt_consent=; path=/; max-age=0";
+  document.cookie = value === "accepted" ? "vt_consent_v=2; path=/" : "vt_consent_v=; path=/; max-age=0";
 }
 
 function readyTag() {
@@ -41,6 +44,7 @@ beforeEach(() => {
   setConsent(null);
   Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
   window.history.replaceState({}, "", "/");
+  __resetConsentForTests();
   __resetAnalyticsForTests();
   __setAnalyticsEnvForTests({ prod: true, hostname: "app.valuetempo.com", cutoverApproved: true });
 });
@@ -252,5 +256,54 @@ describe("returning visits and withdrawal", () => {
     expect(document.cookie).toContain("__dpl=essential");
     expect(localStorage.getItem("auth-session")).toBe("essential-test-value");
     expect(sessionStorage.getItem("lastReport")).toBe("existing-report");
+  });
+});
+
+describe("H. contract v3 dispatch, native events and markers", () => {
+  it("a legacy acceptance (no companion) never measures or writes vt_has_visited", () => {
+    document.cookie = "vt_consent=accepted; path=/";
+    expect(trackPageView()).toBe(false);
+    trackVisit();
+    expect(localStorage.getItem(RETURNING_USER_FLAG)).toBeNull();
+    expect(isTagLoaded()).toBe(false);
+  });
+  it("while locked no marker, tag or event exists even with a fresh pair", () => {
+    __setAnalyticsEnvForTests({ prod: true, hostname: "app.valuetempo.com" });
+    setConsent("accepted");
+    trackVisit();
+    trackAnonSessionStart();
+    expect(localStorage.getItem(RETURNING_USER_FLAG)).toBeNull();
+    expect(trackPageView()).toBe(false);
+    expect(events()).toHaveLength(0);
+  });
+  it("cookie withdrawn between two events: second dropped synchronously, nothing queued", () => {
+    setConsent("accepted");
+    readyTag();
+    expect(trackEvent("services_viewed")).toBe(true);
+    document.cookie = "vt_consent=dismissed; path=/";
+    expect(trackEvent("services_viewed")).toBe(false);
+    expect(isLatched()).toBe(true);
+    setConsent("accepted");
+    expect(trackEvent("services_viewed")).toBe(false); // latched document never reopens
+    expect(events().map((e) => e[1])).toEqual(["page_view", "services_viewed"]);
+  });
+  it("native custom events: nothing is generated in any non-fresh, locked or GPC state", () => {
+    const track = vi.fn(() => "id");
+    (window as unknown as { __lovableEvents?: unknown }).__lovableEvents = { track };
+    const build = vi.fn(() => ({}));
+    for (const setup of [
+      () => setConsent(null),
+      () => { setConsent(null); document.cookie = "vt_consent=accepted; path=/"; },
+      () => setConsent("dismissed"),
+      () => { setConsent("accepted"); __setAnalyticsEnvForTests({ prod: true, hostname: "app.valuetempo.com" }); },
+      () => { setConsent("accepted"); Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true }); },
+      () => setConsent("accepted"), // eligible, but no reviewed native event exists
+    ]) {
+      setup();
+      expect(trackNativeEvent("project.any_event", build)).toBe(false);
+    }
+    expect(track).not.toHaveBeenCalled();
+    expect(build).not.toHaveBeenCalled();
+    delete (window as unknown as { __lovableEvents?: unknown }).__lovableEvents;
   });
 });

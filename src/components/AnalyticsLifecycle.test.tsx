@@ -9,7 +9,7 @@ vi.mock("@/utils/analytics", () => ({
   clearAnalyticsStorage: calls.clear, handleConsentGranted: vi.fn(), handleConsentRevoked: vi.fn(),
   hasMeasurementPermission: () => true, isEligibleEnvironment: () => true,
 }));
-vi.mock("@/lib/analyticsConsent", () => ({ hasAnalyticsConsent: () => true, onConsentChange: () => () => {} }));
+vi.mock("@/lib/analyticsConsent", () => ({ onConsentChange: () => () => {} }));
 
 function Controls() {
   const navigate = useNavigate();
