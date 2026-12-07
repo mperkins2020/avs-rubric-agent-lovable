@@ -15,9 +15,12 @@ import {
   __setReloadForTests,
   acceptConsent,
   checkDispatch,
+  checkConsentNow,
   cleanupStaleCompanion,
   evaluateConsent,
   gpcInvalidateConsent,
+  getConsentSnapshot,
+  initializeConsentDocument,
   isLatched,
   markTagLoaded,
   mayCollectNow,
@@ -170,6 +173,31 @@ describe("AT-V3-01 selective deletion across domain/path scopes", () => {
 });
 
 describe("AT-V3-02 production hostname, ga-disable, latch, synchronous recheck", () => {
+  it.each(["accept", "bootstrap", "snapshot"])(
+    "L-1: %s eligibility before tag/events is remembered and loss latches", async (source) => {
+      const jar = new FaultJar(source === "accept" ? [] : ["vt_consent=accepted", "vt_consent_v=2"]);
+      __setCookieIOForTests(jar);
+      if (source === "accept") expect((await acceptConsent({ sleep: immediate })).enabled).toBe(true);
+      else if (source === "bootstrap") initializeConsentDocument();
+      else expect(getConsentSnapshot().mayCollect).toBe(true);
+      // No markTagLoaded or successful dispatch occurred in this document.
+      jar.write("vt_consent", "dismissed");
+      if (source === "snapshot") expect(checkDispatch()).toBe(false);
+      else checkConsentNow();
+      expect(isLatched()).toBe(true);
+      jar.write("vt_consent", "accepted");
+      jar.write("vt_consent_v", "2");
+      expect(checkDispatch()).toBe(false);
+    },
+  );
+  it("L-1: a first-time pre-consent drop does not latch or force Accept to reload", async () => {
+    __setCookieIOForTests(new FaultJar([]));
+    expect(checkDispatch()).toBe(false);
+    expect(isLatched()).toBe(false);
+    const reload = vi.fn();
+    expect(await acceptConsent({ sleep: immediate, reload })).toMatchObject({ ok: true, enabled: true, reloaded: false });
+    expect(reload).not.toHaveBeenCalled();
+  });
   const fresh = () => __setCookieIOForTests(new FaultJar(["vt_consent=accepted", "vt_consent_v=2"]));
   it("only the exact production host in a production build may collect", () => {
     fresh();

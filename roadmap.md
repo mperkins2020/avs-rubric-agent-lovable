@@ -1,5 +1,10 @@
 # Roadmap
 
+## December 7 final consent dispositions
+- [x] Apply only L-1 eligibility tracking, L-3 approved failed-save wording and L-4 explicit-choice corrections; retain the GA4 activation lock.
+- [x] Run affected acceptance tests (161), full regressions (507), production build and locked dev/production-bundle browser checks; return final commit and exact release-candidate manifest.
+- [ ] Production-only verification, privacy approval and minimum 24-hour application-first observation — await separate authorization; do not publish or deploy.
+
 ## December 6 frontend remediation
 - [x] Implement consent, safe event ownership, canonical privacy links and preserve booking corrections without backend changes.
 - [x] Run feasible regression and acceptance tests and deliver evidence (383 tests passed; intercepted browser flow passed).

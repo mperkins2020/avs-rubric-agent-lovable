@@ -100,7 +100,8 @@ export const CookieConsent = () => {
       setSettingsOpen(false);
       return;
     }
-    if (analyticsOn === initiallyOn && analyticsOn) {
+    // An unchanged disabled switch is not an explicit decline or withdrawal.
+    if (analyticsOn === initiallyOn) {
       setSettingsOpen(false);
       return;
     }
@@ -115,7 +116,7 @@ export const CookieConsent = () => {
 
   const failureNote = saveFailed && (
     <p role="alert" className="mt-2 text-xs text-destructive">
-      We couldn't save your choice, so optional analytics stays off. Your browser may be blocking cookies.
+      We couldn't save your choice. Google Analytics remains off on this page. Your browser may be blocking cookies.
     </p>
   );
 
@@ -207,6 +208,12 @@ export const CookieConsent = () => {
           </div>
           {failureNote}
           <DialogFooter>
+            <Button variant="outline" size="sm" disabled={busy} onClick={() => run(
+              async () => (await withdrawConsent()).persisted,
+              () => { setSettingsOpen(false); setVisible(false); },
+            )}>
+              Decline
+            </Button>
             <Button size="sm" disabled={busy} onClick={saveSettings}>
               Save choices
             </Button>

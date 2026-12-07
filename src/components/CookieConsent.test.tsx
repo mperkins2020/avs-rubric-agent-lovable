@@ -27,6 +27,33 @@ afterEach(() => {
 });
 
 describe("lock-aware consent UI", () => {
+  it.each([
+    [], ["vt_consent=accepted"], ["vt_consent=accepted", "vt_consent_v=2"],
+    ["vt_consent=dismissed"], ["vt_consent=accepted", "vt_consent_v=9"],
+  ])("L-4: locked unchanged Save preserves every preference (%j)", async (...cookies) => {
+    locked();
+    const jar = new FaultJar(cookies);
+    __setCookieIOForTests(jar);
+    render(<CookieConsent />);
+    act(() => openCookieSettings());
+    fireEvent.click(screen.getByRole("button", { name: "Save choices" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save choices" })).toBeNull());
+    expect(jar.log).toHaveLength(0);
+    expect(jar.read()).toBe(cookies.join("; "));
+  });
+  it.each([[], ["vt_consent=accepted", "vt_consent_v=2"]])(
+    "L-4: locked explicit Decline records decline or withdrawal (%j)", async (...cookies) => {
+      locked();
+      const jar = new FaultJar(cookies);
+      __setCookieIOForTests(jar);
+      render(<CookieConsent />);
+      act(() => openCookieSettings());
+      fireEvent.click(screen.getByRole("button", { name: "Decline" }));
+      await waitFor(() => expect(screen.queryByRole("button", { name: "Save choices" })).toBeNull());
+      expect(jar.values("vt_consent")).toEqual(["dismissed"]);
+      expect(jar.values("vt_consent_v")).toEqual([]);
+    },
+  );
   it.each([[[]], [["vt_consent=accepted"]], [["vt_consent=accepted", "vt_consent_v=2"]], [["vt_consent=dismissed"]]])(
     "while locked no prompt is shown and settings show analytics off and unavailable (%j)",
     (cookies) => {
@@ -54,6 +81,28 @@ describe("lock-aware consent UI", () => {
 });
 
 describe("write-result-aware consent UI", () => {
+  it("L-4: unlocked unchanged off Save does not implicitly decline", async () => {
+    unlocked();
+    const jar = new FaultJar([]);
+    __setCookieIOForTests(jar);
+    render(<CookieConsent />);
+    act(() => openCookieSettings());
+    fireEvent.click(screen.getByRole("button", { name: "Save choices" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save choices" })).toBeNull());
+    expect(jar.log).toHaveLength(0);
+  });
+  it("L-4: turning a previously enabled switch off explicitly withdraws", async () => {
+    unlocked();
+    const jar = new FaultJar(["vt_consent=accepted", "vt_consent_v=2"]);
+    __setCookieIOForTests(jar);
+    render(<CookieConsent />);
+    act(() => openCookieSettings());
+    fireEvent.click(screen.getByRole("switch", { name: "Analytics" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save choices" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Save choices" })).toBeNull());
+    expect(jar.values("vt_consent")).toEqual(["dismissed"]);
+    expect(jar.values("vt_consent_v")).toEqual([]);
+  });
   it("successful Accept stores a fresh pair and closes the prompt", async () => {
     unlocked();
     const jar = new FaultJar([]);
@@ -86,8 +135,8 @@ describe("write-result-aware consent UI", () => {
 });
 
 describe("GPC", () => {
-  it("no Accept is offered and Settings Save writes nothing (no implicit dismissed)", async () => {
-    unlocked();
+  it.each([false, true])("no Accept is offered and Settings Save writes nothing (locked=%s)", async (isLocked) => {
+    if (isLocked) locked(); else unlocked();
     setGpc(true);
     const jar = new FaultJar(["vt_consent=accepted"]);
     __setCookieIOForTests(jar);

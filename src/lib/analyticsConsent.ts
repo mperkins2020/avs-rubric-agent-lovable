@@ -203,6 +203,7 @@ function companionCount(): number {
 
 // ---------- Document-lifetime state ----------
 let latched = false;
+// Records observed collection eligibility, not tag loading or event delivery.
 let gateOpen = false;
 let tagLoaded = false;
 const cleanupAttempted = new Set<string>();
@@ -232,7 +233,9 @@ export function mayCollectNow(options: { ignoreGaDisable?: boolean } = {}): bool
   if (isActivationLocked() || isGpcEnabled() || !isProductionHost()) return false;
   if (!options.ignoreGaDisable && isGaDisabled()) return false;
   const d = readDecision();
-  return d.readable && d.state === "fresh";
+  const eligible = d.readable && d.state === "fresh";
+  if (eligible) gateOpen = true;
+  return eligible;
 }
 
 type Gtag = (...args: unknown[]) => void;
