@@ -31,6 +31,7 @@ import AISearchVisibilityBenchmarkAugust2026 from "./pages/AISearchVisibilityBen
 import CompaniesEvaluatedMay2026 from "./pages/CompaniesEvaluatedMay2026";
 import BenchmarkThankYouMay2026 from "./pages/BenchmarkThankYouMay2026";
 import OAuthConsent from "./pages/OAuthConsent";
+import EnterpriseTrialReview from "./pages/EnterpriseTrialReview";
 
 const queryClient = new QueryClient();
 
@@ -47,6 +48,7 @@ const AppRoutes = () => (
     <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/" element={<Index />} />
+    <Route path="/guides/enterprise-trial-review" element={<EnterpriseTrialReview />} />
     <Route path="/results" element={<ProtectedRoute><Results /></ProtectedRoute>} />
     <Route path="/methodology" element={<Methodology />} />
     <Route path="/faq" element={<FAQ />} />

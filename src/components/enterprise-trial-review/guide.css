@@ -1,0 +1,46 @@
+/* Scoped presentation only; existing AVS pages retain their styles. */
+.pilot-worksheet { font-size: 17px; line-height: 1.65; }
+.pilot-worksheet > p:first-child { color: hsl(var(--primary)); font-size: 12px; font-weight: 700; letter-spacing: .12em; margin-bottom: 18px; }
+.pilot-worksheet h1 { font-size: clamp(36px, 5vw, 54px); line-height: 1.12; letter-spacing: -.035em; font-weight: 700; margin-bottom: 28px; }
+.pilot-worksheet p { margin: 14px 0; }
+.pilot-worksheet h2 { font-size: 21px; line-height: 1.4; font-weight: 650; margin-bottom: 14px; }
+.pilot-worksheet h3 { color: hsl(var(--primary)); font-size: 18px; font-weight: 600; margin: 24px 0 12px; }
+.pilot-worksheet section, .pilot-worksheet > details { background: hsl(var(--card)); border: 1px solid hsl(var(--border)); padding: 28px 32px; border-radius: 24px; margin: 24px 0; box-shadow: var(--shadow-sm); }
+.pilot-worksheet section { border-top: 3px solid hsl(var(--vt-blue)); scroll-margin-top: 100px; }
+.pilot-worksheet section:first-of-type { border-top-color: hsl(var(--vt-cyan)); }
+.pilot-worksheet section details { margin: 18px 0; border-radius: 12px; background: hsl(var(--background)); padding: 16px; }
+.pilot-worksheet summary { cursor: pointer; font-weight: 600; color: hsl(var(--primary)); }
+.pilot-worksheet label { display: block; margin: 20px 0; font-size: 15px; font-weight: 600; }
+.pilot-worksheet textarea, .pilot-worksheet select, .pilot-worksheet input:not([type=checkbox]) { font: 400 16px/1.5 Inter, system-ui, sans-serif; background: hsl(var(--background)); border: 1px solid hsl(var(--input)); border-radius: 10px; padding: 12px; width: 100%; display: block; margin-top: 8px; color: inherit; }
+.pilot-worksheet textarea { min-height: 100px; resize: vertical; }
+.pilot-worksheet input[type=checkbox] { accent-color: hsl(var(--primary)); margin-right: 6px; width: 17px !important; height: 17px; vertical-align: middle; }
+.pilot-worksheet button { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border: 0; padding: 12px 18px; border-radius: 10px; font: 600 15px/1.5 Inter, system-ui, sans-serif; cursor: pointer; min-height: 44px; }
+.pilot-worksheet button:hover { filter: brightness(.95); }
+.pilot-worksheet button:disabled { opacity: .45; cursor: default; }
+.pilot-worksheet :is(button, select, textarea, input, summary, a):focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 3px; }
+.pilot-worksheet small { display: block; margin: 18px 0; color: hsl(var(--muted-foreground)); font-size: 14px; }
+.pilot-worksheet pre { white-space: pre-wrap; font: inherit; overflow-wrap: anywhere; }
+.pilot-worksheet article { padding: 20px; border-left: 4px solid hsl(var(--vt-cyan)); background: hsl(var(--accent) / .06); border-radius: 0 12px 12px 0; margin: 16px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pilot-worksheet a { color: hsl(var(--primary)); text-decoration: underline; }
+.pilot-worksheet #brief { border-top-color: hsl(var(--vt-coral)); }
+.pilot-worksheet #preview { background: hsl(var(--card)); padding: 16px; border-radius: 8px; font-size: 14px; }
+.pilot-worksheet #warning { color: hsl(var(--destructive)); }
+.pilot-worksheet aside { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 818px; z-index: 35; display: flex; align-items: center; flex-wrap: wrap; gap: 10px; background: hsl(var(--vt-midnight)); color: hsl(var(--vt-text-on-dark)); padding: 16px 20px; border-radius: 16px; font-size: 13px; line-height: 1.5; box-shadow: var(--shadow-lg); }
+.pilot-worksheet aside span { flex: 1; min-width: 160px; }
+.pilot-worksheet aside button { background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 13px; padding: 10px 12px; }
+.pilot-worksheet [hidden] { display: none !important; }
+@media (max-width: 540px) {
+  .pilot-worksheet section, .pilot-worksheet > details { padding: 20px; border-radius: 18px; }
+  .pilot-worksheet aside { padding: 12px; bottom: 8px; gap: 8px; }
+  .pilot-worksheet aside span { flex-basis: 100%; }
+  .guide-header nav { gap: 8px; }
+  .guide-header img { max-width: 120px; object-fit: contain; }
+}
+@media print {
+  .enterprise-trial-guide .guide-header, .enterprise-trial-guide .pilot-invitation, .enterprise-trial-guide .guide-footer, .pilot-worksheet aside, .pilot-worksheet button { display: none !important; }
+  .enterprise-trial-guide .guide-content { max-width: none; padding: 0; }
+  .pilot-worksheet > :not(#result), .pilot-worksheet #result > :not(#brief) { display: none !important; }
+  .pilot-worksheet #brief:not([hidden]) { display: block !important; border: 0; box-shadow: none; padding: 0; margin: 0; }
+  .pilot-worksheet { font-size: 12pt; line-height: 1.4; }
+  @page { margin: 16mm; }
+}

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Enterprise Trial Review v0.5 pilot
+- [x] Preserve story-map scope, approved v0.5.7 rules/copy, private worksheet and separate invitation.
+- [x] Verify signed-out direct navigation, scenario ratings, private/feedback downloads, unsaved warnings, mobile, print and existing AVS navigation.
+- [x] Run pilot rule/interaction tests and the full regression suite; return preview and results without publication.
+- [ ] Email preferences: await inspectable verified-email service/storage; disable preview submission until qualified.
+- [ ] Production privacy: native page/replay exclusion requires confirmation; no publication or live settings changes authorized.
+
 ## December 7 final consent dispositions
 - [x] Apply only L-1 eligibility tracking, L-3 approved failed-save wording and L-4 explicit-choice corrections; retain the GA4 activation lock.
 - [x] Run affected acceptance tests (161), full regressions (507), production build and locked dev/production-bundle browser checks; return final commit and exact release-candidate manifest.
