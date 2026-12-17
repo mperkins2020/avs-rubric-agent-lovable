@@ -4,7 +4,8 @@
 - [x] Preserve story-map scope, approved v0.5.7 rules/copy, private worksheet and separate invitation.
 - [x] Verify signed-out direct navigation, scenario ratings, private/feedback downloads, unsaved warnings, mobile, print and existing AVS navigation.
 - [x] Run pilot rule/interaction tests and the full regression suite; return preview and results without publication.
-- [ ] Email preferences: await inspectable verified-email service/storage; disable preview submission until qualified.
+- [x] December 16 preview update: decision-first intro, optional notes, no preselected answers, feedback after the brief, manual Stay in touch email draft; 547 tests and desktop/phone walkthrough passed.
+- [ ] Hosted email preferences: stay hidden and disabled until verified-email service/storage is qualified; manual Stay in touch draft supersedes it meanwhile.
 - [ ] Production privacy: native page/replay exclusion requires confirmation; no publication or live settings changes authorized.
 
 ## December 7 final consent dispositions

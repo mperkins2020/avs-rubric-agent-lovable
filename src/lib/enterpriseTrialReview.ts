@@ -16,3 +16,12 @@ if(v!==1)return ['Check what improved','Shared usage alone doesn’t tell you wh
 if(!b)return ['Ask what’s holding them back','Your buyer hasn’t confirmed a staffing gap.','Ask what would need to happen for the next team to start.'];
 if(o!==1)return ['Find someone who can review the plan','The team sees value, but review capacity is unclear.','Have your AE agree on a buyer contact, an internal lead and a workable review date.'];
 return ['Build and share a custom rollout plan within 48–72 hours','The buyer sees value, staffing is the obstacle and both sides can review a plan.',(u===2?'Start with the active team. Choose one adjacent team for a small pilot.':'Ask the teams already using it which steps they can share across groups.')+' Have your AE and implementation lead outline who does what, hours needed from the buyer, support you can provide and a first milestone. Send it to the buyer and ask them to confirm an owner and start date. If neither is agreed, revisit the constraint before expanding.']}
+
+/** Questions where a different single answer changes the recommendation. Derived from decide(); adds no rule. */
+export function sensitiveFields(x: Selections): number[] {
+  const title = decide(x)[0];
+  return fields.map((_, i) => i).filter(i => fields[i].slice(1).some((_, v) => {
+    const y = [...x] as Selections; y[i] = v;
+    return decide(y)[0] !== title;
+  }));
+}

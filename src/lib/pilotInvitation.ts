@@ -18,3 +18,16 @@ export function validateInvitation(input: InvitationInput) {
     },
   };
 }
+export const STAY_IN_TOUCH_ADDRESS = "info@valuetempo.com";
+
+/** Manual request the reader sends themselves: selected purposes only, never worksheet, feedback or identifiers. */
+export function stayInTouchDraft(choice: { release: boolean; testing: boolean }) {
+  const requests = [
+    choice.release && "Please notify me when v1 of the Enterprise Trial Review is available.",
+    choice.testing && "I’m interested in testing future versions of the Enterprise Trial Review.",
+  ].filter(Boolean) as string[];
+  if (!requests.length) return null;
+  const subject = "Enterprise Trial Review: stay in touch";
+  const body = ["Hello,", ...requests, "Thank you."].join("\n\n");
+  return { subject, body, href: `mailto:${STAY_IN_TOUCH_ADDRESS}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` };
+}

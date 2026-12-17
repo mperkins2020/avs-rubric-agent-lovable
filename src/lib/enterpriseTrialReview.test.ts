@@ -46,3 +46,10 @@ describe("separate invitation validation", () => {
     expect(Object.keys(validateInvitation(input).payload!)).toEqual(["email", "release", "testing", "guideVersion"]);
   });
 });
+describe("what would change the suggestion", () => {
+  it("is derived from the unchanged rules", async () => {
+    const { sensitiveFields } = await import("./enterpriseTrialReview");
+    expect(sensitiveFields([0, 0, 0, 0])).toEqual([0]);
+    expect(sensitiveFields([2, 1, 1, 1])).toEqual([0, 1, 2, 3]);
+  });
+});

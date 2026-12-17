@@ -5,7 +5,7 @@ import { ResourcesDropdown } from "@/components/ResourcesDropdown";
 import { SEOHead } from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
 import { CookieSettingsLink } from "@/components/CookieConsent";
-import { PilotInvitation } from "@/components/enterprise-trial-review/PilotInvitation";
+import { StayInTouch } from "@/components/enterprise-trial-review/StayInTouch";
 import worksheet from "@/components/enterprise-trial-review/worksheet.html?raw";
 import { mountWorksheet } from "@/components/enterprise-trial-review/worksheetController";
 import "@/components/enterprise-trial-review/guide.css";
@@ -20,7 +20,7 @@ export default function EnterpriseTrialReview() {
     <div className="enterprise-trial-guide min-h-screen bg-background">
       <SEOHead
         title="Where should you invest to improve enterprise trial conversion? | ValueTempo"
-        description="Bring one enterprise trial to your next review. Check assumptions, challenge a suggestion and save a private decision brief."
+        description="Bring one enterprise trial, check four assumptions and see what could change your next move. Save a private decision brief."
         canonicalUrl="https://app.valuetempo.com/guides/enterprise-trial-review"
         type="website"
       />
@@ -37,7 +37,8 @@ export default function EnterpriseTrialReview() {
       <main className="guide-content mx-auto max-w-[850px] px-5 pt-10 md:pt-16">
         {/* Reviewed static copy only. No user data is interpolated into HTML. */}
         <div ref={worksheetRef} className="pilot-worksheet" data-testid="pilot-worksheet" dangerouslySetInnerHTML={{ __html: worksheet }} />
-        <PilotInvitation />
+        {/* Hosted signup form stays unrendered until verified-email storage is qualified. */}
+        <StayInTouch />
       </main>
       <footer className="guide-footer mx-auto max-w-[850px] px-5 pb-48 pt-8 md:pb-36">
         <div className="flex flex-wrap justify-between gap-4 border-t border-border pt-6 text-sm text-muted-foreground">
